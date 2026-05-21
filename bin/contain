@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CONTAIN_CLI_BOOT_START_MS="$(date +%s%3N)"
+CONTAIN_CLI_BOOT_START_ISO="$(date +"%Y-%m-%dT%H:%M:%S%z")"
+
+CONTAIN_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/.."
+CONTAIN_ROOT="$(cd "$CONTAIN_ROOT" && pwd)"
+CONTAIN_VERSION="0.1.0"
+
+CONTAIN_LOADER="$CONTAIN_ROOT/lib/core/loader/loader.sh"
+CONTAIN_REGISTRY="$CONTAIN_ROOT/lib/core/registry/registry.sh"
+CONTAIN_EVENTS="$CONTAIN_ROOT/lib/core/events/events.sh"
+CONTAIN_TIMING="$CONTAIN_ROOT/lib/core/timing/timing.sh"
+CONTAIN_PLUGIN_LOADER="$CONTAIN_ROOT/lib/core/plugins/loader.sh"
+CONTAIN_PLUGIN_INVOKE="$CONTAIN_ROOT/lib/core/plugins/invoke.sh"
+
+contain_boot_require_file() {
+    local file_path="$1"
+    local label="$2"
+    if [ ! -f "$file_path" ]; then
+        echo "contain boot error: $label not found." >&2
+        echo "Missing: $file_path" >&2
+        exit 1
+    fi
+}
+
+contain_boot_require_file "$CONTAIN_LOADER"       "loader"
+contain_boot_require_file "$CONTAIN_REGISTRY"     "registry"
+contain_boot_require_file "$CONTAIN_EVENTS"       "events"
+contain_boot_require_file "$CONTAIN_TIMING"       "timing"
+contain_boot_require_file "$CONTAIN_PLUGIN_LOADER" "plugin loader"
+contain_boot_require_file "$CONTAIN_PLUGIN_INVOKE" "plugin invoker"
+
+# shellcheck source=/dev/null
+source "$CONTAIN_LOADER"
+contain_loader_boot
+
+# shellcheck source=/dev/null
+[ -f "$CONTAIN_ROOT/config/defaults/contain.env" ] && source "$CONTAIN_ROOT/config/defaults/contain.env"
+
+# shellcheck source=/dev/null
+source "$CONTAIN_REGISTRY"
+contain_registry_load
+
+# shellcheck source=/dev/null
+source "$CONTAIN_EVENTS"
+
+# shellcheck source=/dev/null
+source "$CONTAIN_TIMING"
+
+# shellcheck source=/dev/null
+source "$CONTAIN_PLUGIN_LOADER"
+
+# shellcheck source=/dev/null
+source "$CONTAIN_PLUGIN_INVOKE"
+
+contain_events_init
+contain_timing_init
+contain_registry_build_all
+
+cmd="${1:-help}"
+shift || true
+
+CONTAIN_OPERATION_ID="cli-${cmd}-$(date +%Y%m%d%H%M%S)-$$"
+
+CONTAIN_CLI_BOOT_END_MS="$(contain_timing_now_ms)"
+CONTAIN_CLI_BOOT_END_ISO="$(contain_timing_now_iso)"
+CONTAIN_CLI_BOOT_DURATION_MS="$(contain_timing_duration_ms "$CONTAIN_CLI_BOOT_START_MS" "$CONTAIN_CLI_BOOT_END_MS")"
+
+contain_timing_write_architecture \
+    "$CONTAIN_OPERATION_ID" \
+    "cli.boot" \
+    "$cmd" \
+    "$CONTAIN_CLI_BOOT_START_ISO" \
+    "$CONTAIN_CLI_BOOT_END_ISO" \
+    "$CONTAIN_CLI_BOOT_DURATION_MS" \
+    "sequential" \
+    "bin" \
+    "CLI boot, core load, registry load, plugin runtime load"
+
+contain_event_emit "cli.started" "contain" "ok" "contain CLI loaded"
+contain_event_emit "command.received" "$cmd" "ok" "Command received"
+
+CONTAIN_COMMAND_START_MS="$(contain_timing_now_ms)"
+CONTAIN_COMMAND_START_ISO="$(contain_timing_now_iso)"
+
+contain_help() {
+    cat <<HELP
+contain $CONTAIN_VERSION
+
+Usage:
+  contain <command> [args]
+
+Built-in commands:
+  help              Show this help message
+  version           Show contain version
+  plugins           Show registered plugins
+  events [group]    Show event stream  (operations|terminal|passes|warnings|errors|audit|trace)
+  timing [group]    Show timing stream (operation|architectural|workers|summary)
+
+VM/Container commands:
+HELP
+    contain_registry_list_commands
+    echo ""
+}
+
+contain_version() { echo "contain $CONTAIN_VERSION"; }
+
+contain_plugins() {
+    echo "contain plugins"
+    echo
+    contain_registry_list_plugins
+}
+
+contain_events_command() {
+    local event_group="${1:-operations}"
+    local event_limit="${2:-20}"
+    contain_event_trace "events.viewed" "$cmd" "Viewed event group: $event_group"
+    echo "contain events: $event_group"
+    echo
+    contain_events_show_group "$event_group" "$event_limit"
+}
+
+contain_timing_command() {
+    local timing_group="${1:-operation}"
+    local timing_limit="${2:-20}"
+    echo "contain timing: $timing_group"
+    echo
+    contain_timing_show_group "$timing_group" "$timing_limit"
+}
+
+contain_command_status="ok"
+contain_command_detail="Command completed"
+
+case "$cmd" in
+    help|-h|--help)
+        contain_help
+        contain_command_detail="Help displayed"
+        ;;
+    version)
+        contain_version
+        contain_command_detail="Version displayed"
+        ;;
+    plugins)
+        contain_plugins
+        contain_command_detail="Plugins listed"
+        ;;
+    events)
+        if contain_events_command "$@"; then
+            contain_command_detail="Events listed"
+        else
+            contain_command_status="failed"
+            contain_command_detail="Events list failed"
+        fi
+        ;;
+    timing)
+        if contain_timing_command "$@"; then
+            contain_command_detail="Timing listed"
+        else
+            contain_command_status="failed"
+            contain_command_detail="Timing list failed"
+        fi
+        ;;
+    *)
+        if contain_plugin_invoke_command "$cmd" "$@"; then
+            contain_command_detail="Plugin command completed"
+        else
+            plugin_status="$?"
+            if [ "$plugin_status" -eq 2 ]; then
+                echo "Unknown command: $cmd" >&2
+                echo "Run: contain help" >&2
+                contain_command_detail="Unknown command"
+            else
+                contain_command_detail="Plugin command failed"
+            fi
+            contain_command_status="failed"
+        fi
+        ;;
+esac
+
+CONTAIN_COMMAND_END_MS="$(contain_timing_now_ms)"
+CONTAIN_COMMAND_END_ISO="$(contain_timing_now_iso)"
+CONTAIN_COMMAND_DURATION_MS="$(contain_timing_duration_ms "$CONTAIN_COMMAND_START_MS" "$CONTAIN_COMMAND_END_MS")"
+
+contain_timing_write_operation \
+    "$CONTAIN_OPERATION_ID" \
+    "command.dispatch" \
+    "$cmd" \
+    "$CONTAIN_COMMAND_START_ISO" \
+    "$CONTAIN_COMMAND_END_ISO" \
+    "$CONTAIN_COMMAND_DURATION_MS" \
+    "sequential" \
+    "bin" \
+    "$contain_command_detail"
+
+contain_event_emit "command.completed" "$cmd" "$contain_command_status" "$contain_command_detail"
+
+[ "$contain_command_status" != "ok" ] && exit 1
+exit 0

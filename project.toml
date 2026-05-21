@@ -1,0 +1,75 @@
+[project]
+name        = "contain"
+version     = "0.1.0"
+description = "Unified CLI over VM and container backends (Proxmox, Podman, Firecracker, Wasm)"
+state       = "scaffold"
+author      = "pi.pip.pyi1@gmail.com"
+
+[type]
+domain      = "infrastructure"
+subtype     = "vm-management"
+category    = "devtools"
+
+[runtime]
+env         = "bash"
+target      = "linux"
+shell       = "bash >= 5.0"
+
+[managers]
+apt         = "active"
+pip         = "inactive"
+cargo       = "inactive"
+npm         = "inactive"
+
+[dependencies.apt]
+
+  # --- vm ---
+  qemu-utils          = "*"
+  libvirt-clients     = "*"
+  ovmf                = "*"
+
+  # --- container ---
+  lxc                 = "*"
+  lxc-utils           = "*"
+  podman              = "*"
+
+  # --- proxmox ---
+  # pvesh / qm / pct ship with proxmox-ve — already present on the node
+
+  # --- storage ---
+  zfsutils-linux      = "*"
+  pv                  = "*"
+
+  # --- network ---
+  iproute2            = "*"
+  bridge-utils        = "*"
+
+  # --- cli ---
+  jq                  = "*"
+  fzf                 = "*"
+
+[fingerprint]
+hash            = ""
+generated_at    = ""
+generated_by    = "claude-sonnet-4-6"
+last_known_good = ""
+
+[snap]
+name       = ""
+tier       = "project"
+path       = "data/snaps"
+created_at = ""
+created_by = ""
+
+[log]
+active = ["dispatch", "registry", "engine", "events"]
+
+[registry]
+project_id = ""
+node       = ""
+
+[container]
+type   = "none"
+image  = ""
+status = "unset"
+node   = ""

@@ -1,0 +1,23 @@
+# Runtime state — rebuilt every boot, not source code
+data/events/streams/*.tsv
+data/timing/architectural/*.tsv
+data/timing/operation/*.tsv
+data/timing/summaries/*.tsv
+data/timing/workers/*.tsv
+data/registry/commands/*.tsv
+data/registry/plugins/*.tsv
+data/registry/*.json
+
+# Local config overrides — put real IPs, SSH hosts, and keys here, never commit
+config/local/
+*.env.local
+.env.local
+
+# Private design context — contains personal info and machine names
+CLAUDE.md
+
+# Editor artifacts
+*.swp
+*.swo
+*~
+.DS_Store
