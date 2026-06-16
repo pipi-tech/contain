@@ -121,3 +121,29 @@ config/defaults/         contain.env, safety.env
 data/                    runtime state (gitignored, rebuilt on boot)
 docs/backends.md         full VM/container taxonomy
 ```
+
+
+___
+
+## Windows native version
+
+The Windows implementation lives beside the Linux Bash implementation. It does not replace `bin/contain`.
+
+```powershell
+pwsh -File bin/contain.ps1 help
+pwsh -File bin/contain.ps1 version
+pwsh -File bin/contain.ps1 check
+```
+
+Windows-specific files:
+
+```text
+bin/contain.ps1                  PowerShell 7+ entrypoint
+bin/contain.cmd                  cmd.exe launcher
+lib-win/                          PowerShell-native core, plugins, and backends
+config/defaults/contain.windows.psd1
+windows/README.md                 Windows usage notes
+tests/windows/                    Windows smoke/Pester tests
+```
+
+Stage 1 Windows backend support is WSL-first. Docker and Hyper-V are detection stubs until later stages.

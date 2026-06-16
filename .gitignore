@@ -21,3 +21,18 @@ CLAUDE.md
 *.swo
 *~
 .DS_Store
+
+
+# Windows-native runtime snapshots and local PowerShell scratch
+data/snaps/
+*.ps1.local
+*.psd1.local
+
+# contain local test artifacts
+tests/_artifacts/*
+!tests/_artifacts/.gitkeep
+SMOKE_*.txt
+
+# local handoff scratch files
+GIT_*_FOR_AI.*
+*_FOR_AI.txt

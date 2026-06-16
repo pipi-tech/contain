@@ -1,0 +1,116 @@
+# contain Windows Native
+
+contain runs natively on Windows via PowerShell 7+. No Bash, Git Bash, Cygwin, or WSL is required for the CLI itself.
+
+## Quick start
+
+```powershell
+pwsh -File bin/contain.ps1 help
+pwsh -File bin/contain.ps1 version
+pwsh -File bin/contain.ps1 check
+```
+
+## Entrypoint
+
+```text
+bin/contain.ps1    — PowerShell 7+ entrypoint (primary)
+bin/contain.cmd    — optional cmd.exe launcher
+```
+
+## Backends (stage 1)
+
+| Backend | Status | Requirement |
+|---------|--------|-------------|
+| `wsl`    | Fully wired | WSL installed + at least one distro |
+| `docker` | Detection only | Docker Desktop / docker.exe |
+| `hyperv` | Detection only | Windows Pro/Enterprise with Hyper-V |
+| `auto`   | Selects best | Any of the above |
+
+## Config
+
+Default config (committed):
+
+```text
+config/defaults/contain.windows.psd1
+```
+
+Local override (gitignored, never committed):
+
+```text
+config/local/contain.windows.local.psd1
+```
+
+Copy the example to get started:
+
+```powershell
+Copy-Item config/defaults/contain.windows.psd1 config/local/contain.windows.local.psd1
+```
+
+Then edit `config/local/contain.windows.local.psd1` with your local settings (default distro, log level, etc.).
+
+## Environment overrides
+
+| Variable | Values | Meaning |
+|----------|--------|---------|
+| `CONTAIN_WINDOWS_MECH` | `auto`, `wsl`, `docker`, `hyperv` | Force a specific backend |
+| `CONTAIN_DEFAULT_BACKEND` | backend alias | Active backend alias |
+| `CONTAIN_LOG_LEVEL` | `trace`, `debug`, `info`, `warn`, `error` | Log verbosity |
+
+Precedence: CLI args > env vars > local config > default config.
+
+## Commands
+
+```text
+help                   Print usage
+version                Print version
+plugins                List registered commands and plugins
+check                  Verify runtime readiness (backends, tools, data dirs)
+list                   List workloads for active backend
+status  <target>       Show status for a workload
+start   <target>       Start a workload
+stop    <target>       Stop a workload
+enter   <target>       Open interactive shell into a workload
+snap    <target> [name]  Create snapshot/export
+events  [group] [limit]  Show event stream
+timing  [group] [limit]  Show timing stream
+```
+
+## WSL examples
+
+```powershell
+# Set backend explicitly
+$env:CONTAIN_WINDOWS_MECH = 'wsl'
+
+pwsh -File bin/contain.ps1 list
+pwsh -File bin/contain.ps1 status Ubuntu
+pwsh -File bin/contain.ps1 start Ubuntu
+pwsh -File bin/contain.ps1 stop Ubuntu
+pwsh -File bin/contain.ps1 snap Ubuntu my-snap
+pwsh -File bin/contain.ps1 enter Ubuntu
+```
+
+## Runtime data
+
+The CLI writes runtime state to `data/` (gitignored, created automatically):
+
+```text
+data/events/streams/    — event TSV files
+data/timing/            — timing TSV files
+data/registry/          — command/plugin registry TSV snapshots
+data/snaps/wsl/         — WSL export snapshots (.tar)
+```
+
+## Prerequisites
+
+- PowerShell 7.0 or later (`pwsh --version`)
+- (Optional) WSL with at least one distro for workload operations
+
+## Linux entrypoint
+
+The Linux-native entrypoint is unchanged:
+
+```bash
+bin/contain <command> [args]
+```
+
+See the top-level README for cross-platform notes.
