@@ -19,9 +19,12 @@ Current:
 
 Next:
 
-4. Phase 5: Add parser support for object-first grammar.
-5. Phase 6: Add target/snap registry model.
-6. Phase 7: Connect object-first grammar to backend adapters.
+4. Phase 5A: Create worktree layout and document workflow.
+5. Phase 5B: Windows PATH/install command experience.
+6. Phase 5C: Windows object-first parser.
+7. Phase 5D: Linux object-first parser.
+8. Phase 6: Add target/snap registry model.
+9. Phase 7: Stop for review before backend-connected target movement.
 
 Update this list when the plan changes. Keep each phase independently
 committable.
@@ -36,4 +39,5 @@ lexicon.md                     End-user vocabulary for targets, snaps, layers, a
 backend-capability-matrix.md   Backend support matrix, grouped by capability.
 backend-audit.md               Backend audit checklist and findings format.
 smoke-tiers.md                 Test tiers for backend-free and real-backend smoke.
+../worktrees.md                Worktree layout for parallel runtime work.
 ```

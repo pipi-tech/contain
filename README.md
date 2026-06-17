@@ -142,4 +142,5 @@ config/defaults/         contain.env, safety.env
 data/                    runtime state (gitignored, rebuilt on boot)
 docs/backends.md         backend taxonomy by containment level
 docs/contracts/          command language, grammar, rules, smoke tiers
+docs/worktrees.md        worktree workflow for parallel runtime work
 ```

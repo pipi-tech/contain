@@ -14,6 +14,7 @@ Start here when reading or changing contain docs.
 | `contracts/common-rules.md` | Numbered rules for exit codes, output, diagnostics, and tests. |
 | `contracts/backend-capability-matrix.md` | Backend command capability matrix. |
 | `contracts/smoke-tiers.md` | Tiered smoke test model and execution order. |
+| `worktrees.md` | Worktree and branch workflow for parallel runtime work. |
 | `../windows/README.md` | Windows-native usage and WSL smoke details. |
 
 ## Documentation rules
