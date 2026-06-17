@@ -88,8 +88,8 @@ events  [group] [limit]  Show event stream
 timing  [group] [limit]  Show timing stream
 ```
 
-The current runtime implements the developer/debug command form. The planned
-user form is documented in `docs/contracts/grammar.md`:
+The current runtime supports developer/debug command form and the first
+object-form translations:
 
 ```text
 contain <target>

@@ -76,9 +76,7 @@ function Dispatch-Command {
     $reg = Get-RegisteredCommand -Command $Command
 
     if (-not $reg) {
-        Write-Output "contain: unknown command '$Command'"
-        Write-Output "Run 'contain help' for usage."
-        $script:ContainLastExitCode = 1
+        Dispatch-ObjectCommand -Target $Command -ObjectArgs $CommandArgs -RepoRoot $RepoRoot -Config $Config
         return
     }
 
@@ -116,6 +114,119 @@ function Dispatch-Command {
         Write-Output $item
     }
 
+    $script:ContainLastExitCode = 0
+}
+
+function Dispatch-ObjectCommand {
+    param(
+        [string]$Target,
+        [string[]]$ObjectArgs = @(),
+        [string]$RepoRoot,
+        [hashtable]$Config
+    )
+
+    if (-not $Target) {
+        Write-Output "contain: missing command or target"
+        Write-Output "Run 'contain help' for usage."
+        $script:ContainLastExitCode = 1
+        return
+    }
+
+    $action = if ($ObjectArgs.Count -ge 1 -and $ObjectArgs[0]) { $ObjectArgs[0] } else { '' }
+    $rest = if ($ObjectArgs.Count -gt 1) { @($ObjectArgs[1..($ObjectArgs.Count - 1)]) } else { @() }
+
+    switch ($action) {
+        ''       { Dispatch-DefaultObjectAction -Target $Target -RepoRoot $RepoRoot -Config $Config; return }
+        'enter'  { Dispatch-Command -Command 'enter'  -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'status' { Dispatch-Command -Command 'status' -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'start'  { Dispatch-Command -Command 'start'  -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'stop'   { Dispatch-Command -Command 'stop'   -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'snap'   { Dispatch-Command -Command 'snap'   -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'engine' { Dispatch-ObjectEngineAction -Target $Target -Args $rest; return }
+        default {
+            Write-Output "contain: unknown action '$action' for target '$Target'"
+            Write-Output "Usage: contain <target> [enter|status|start|stop|snap|engine]"
+            $script:ContainLastExitCode = 1
+            return
+        }
+    }
+}
+
+function Dispatch-DefaultObjectAction {
+    param(
+        [string]$Target,
+        [string]$RepoRoot,
+        [hashtable]$Config
+    )
+
+    $statusResult = Invoke-CommandForObjectDefault -Command 'status' -CommandArgs @($Target) -RepoRoot $RepoRoot -Config $Config
+    $statusOutput = $statusResult.Output
+
+    foreach ($line in $statusOutput) {
+        Write-Output $line
+    }
+
+    if ($statusResult.ExitCode -ne 0) {
+        $script:ContainLastExitCode = $statusResult.ExitCode
+        return
+    }
+
+    $isRunning = (($statusOutput -join "`n") -match '(?im)^\s*state:\s*Running\s*$')
+    if (-not $isRunning) {
+        $script:ContainLastExitCode = 0
+        return
+    }
+
+    Dispatch-Command -Command 'enter' -CommandArgs @($Target) -RepoRoot $RepoRoot -Config $Config
+}
+
+function Invoke-CommandForObjectDefault {
+    param(
+        [string]$Command,
+        [string[]]$CommandArgs,
+        [string]$RepoRoot,
+        [hashtable]$Config
+    )
+
+    $previousExit = $script:ContainLastExitCode
+    $output = @(& {
+        Dispatch-Command -Command $Command -CommandArgs $CommandArgs -RepoRoot $RepoRoot -Config $Config
+    })
+    $exitCode = [int]$script:ContainLastExitCode
+    $script:ContainLastExitCode = $previousExit
+
+    return @{
+        Output   = $output
+        ExitCode = $exitCode
+    }
+}
+
+function Dispatch-ObjectEngineAction {
+    param(
+        [string]$Target,
+        [string[]]$Args = @()
+    )
+
+    $engine = if ($Args.Count -ge 1 -and $Args[0]) { $Args[0] } else { '' }
+
+    if (-not $engine) {
+        Write-Output "contain target engine"
+        Write-Output ''
+        Write-Output "  target: $Target"
+        Write-Output "  status: planned"
+        Write-Output ''
+        Write-Output "Engine assignment will create or select an engine branch in the target/snap tree."
+        $script:ContainLastExitCode = 0
+        return
+    }
+
+    Write-Output "contain target engine"
+    Write-Output ''
+    Write-Output "  target: $Target"
+    Write-Output "  requested engine: $engine"
+    Write-Output "  status: planned"
+    Write-Output ''
+    Write-Output "Engine changes will be implemented through the target/snap tree model, not by mutating default config."
     $script:ContainLastExitCode = 0
 }
 

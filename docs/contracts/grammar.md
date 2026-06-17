@@ -5,8 +5,9 @@ contain has two command surfaces:
 1. User/object grammar.
 2. Developer/debug grammar.
 
-The developer/debug grammar exists today. The user/object grammar is the target
-for the next parser phase.
+The developer/debug grammar exists today. Windows also supports the first
+object-form translations for `enter`, `status`, `start`, `stop`, `snap`, and
+safe `engine` planning.
 
 ## User/object grammar
 

@@ -53,8 +53,8 @@ contain <command> [args]
 contain engine <engine> <command> [args]
 ```
 
-The current runtime implements the developer/debug command form first. The
-object form is the user-facing grammar target for the next parser phase.
+The current runtime implements the developer/debug command form. Windows also
+implements the first object-form translations for target actions.
 
 ## Command stubs
 
