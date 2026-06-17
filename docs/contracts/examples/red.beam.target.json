@@ -1,0 +1,30 @@
+{
+  "schema": "contain.target.v1",
+  "name": "red.beam",
+  "level": 2,
+  "default_engine": "wsl",
+  "trunk": {
+    "recipe": "recipe.md",
+    "created_from": "template-or-history-node",
+    "trust": "local"
+  },
+  "layers": {
+    "recipe": "targets/red.beam/recipe",
+    "cold": "targets/red.beam/cold",
+    "hot": "targets/red.beam/hot",
+    "cooking": "targets/red.beam/cooking",
+    "garbage": "targets/red.beam/garbage"
+  },
+  "branches": {
+    "wsl": {
+      "engine": "wsl",
+      "current": "2026-06-17T000000Z",
+      "nodes": {
+        "2026-06-17T000000Z": {
+          "state": "created",
+          "leaves": []
+        }
+      }
+    }
+  }
+}

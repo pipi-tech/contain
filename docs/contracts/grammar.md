@@ -5,8 +5,9 @@ contain has two command surfaces:
 1. User/object grammar.
 2. Developer/debug grammar.
 
-The developer/debug grammar exists today. The user/object grammar is the target
-for the next parser phase.
+The developer/debug grammar exists today. Object grammar is being added per
+runtime. The target/snap tree model defines how engine branches and snap leaves
+will be recorded before backend-connected movement is implemented.
 
 ## User/object grammar
 
@@ -29,7 +30,10 @@ contain <target>
 means:
 
 ```text
-contain <target> enter
+if target is running:
+  contain <target> enter
+else:
+  contain <target> status
 ```
 
 Examples:
@@ -106,7 +110,7 @@ contain red.beam start
   -> target=red.beam, action=start
 
 contain red.beam
-  -> target=red.beam, action=enter
+  -> target=red.beam, action=status-or-enter
 ```
 
 This preserves script compatibility while adding the user-facing language.

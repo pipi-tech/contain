@@ -20,8 +20,8 @@ Current:
 Next:
 
 4. Phase 5: Add parser support for object-first grammar.
-5. Phase 6: Add target/snap registry model.
-6. Phase 7: Connect object-first grammar to backend adapters.
+5. Phase 6: Add target/snap tree model.
+6. Phase 7: Stop for review before backend-connected target movement.
 
 Update this list when the plan changes. Keep each phase independently
 committable.
@@ -36,4 +36,6 @@ lexicon.md                     End-user vocabulary for targets, snaps, layers, a
 backend-capability-matrix.md   Backend support matrix, grouped by capability.
 backend-audit.md               Backend audit checklist and findings format.
 smoke-tiers.md                 Test tiers for backend-free and real-backend smoke.
+target-model.md                Target/snap tree model and portability rule.
+examples/                      Example target manifests.
 ```

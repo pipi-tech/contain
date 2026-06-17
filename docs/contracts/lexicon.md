@@ -29,6 +29,9 @@ client-audit
 A target can be backed by WSL, Docker, Podman, Proxmox, virsh, Hyper-V, or a
 future transport backend.
 
+A target owns the tree identity. Backends own engine-specific branches under
+that tree.
+
 ## snap
 
 A named environment node. A snap is not only a snapshot file. It is the user
@@ -39,6 +42,9 @@ layer state.
 contain red.beam snap
 contain list
 ```
+
+In the tree model, a snap is a leaf or recorded state under an engine branch.
+The target name remains stable while snap leaves accumulate over time.
 
 ## engine
 
