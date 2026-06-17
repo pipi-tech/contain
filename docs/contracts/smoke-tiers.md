@@ -2,9 +2,25 @@
 
 Smoke tests are split by backend risk and machine requirements.
 
+Tiers run in sequence. Tests inside a tier may run in parallel only when they do
+not share mutable state.
+
+```text
+Tier 0 mutex -> run Tier 0 checks in parallel where safe -> barrier
+Tier 1 mutex -> run Tier 1 checks in parallel where safe -> barrier
+Tier 2 mutex -> run read-only backend checks -> barrier
+Tier 3 mutex -> run lifecycle checks only with mutation opt-in -> barrier
+Tier 4 mutex -> run artifact checks only with artifact opt-in -> barrier
+Tier 5 mutex -> run interactive/pseudo-interactive checks -> barrier
+```
+
+This gives sequential tier progression with parallel work inside each tier.
+
 ## Tier 0: CLI grammar
 
 No backend required.
+Can run in parallel when each command writes independent or append-only runtime
+records.
 
 ```text
 help
@@ -20,6 +36,7 @@ missing required args
 ## Tier 1: Backend detection
 
 No real workload mutation.
+Can run in parallel by backend when probes are read-only.
 
 ```text
 backend probe reports available/unavailable
@@ -31,6 +48,8 @@ forced invalid backend fails cleanly
 ## Tier 2: Read-only real backend
 
 Requires a configured backend and target.
+Can run in parallel across targets only when backend list/status commands are
+read-only.
 
 ```text
 list
@@ -40,6 +59,7 @@ status <target>
 ## Tier 3: Lifecycle real backend
 
 Requires explicit mutation opt-in.
+Run with a per-target mutex.
 
 ```text
 start <target>
@@ -49,6 +69,7 @@ stop <target>
 ## Tier 4: Artifact real backend
 
 Creates files, snapshots, or exports.
+Run with a per-target and per-artifact mutex.
 
 ```text
 snap <target> [name]
@@ -59,6 +80,8 @@ artifact path verification
 ## Tier 5: Interactive backend
 
 Manual or pseudo-interactive.
+Run one interactive session per target unless a backend provides a safe
+non-interactive probe.
 
 ```text
 enter <target>

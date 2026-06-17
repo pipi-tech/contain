@@ -59,6 +59,22 @@ hydra
 Engine commands are developer/debug surface. The user-facing object is still the
 target.
 
+## containment level
+
+The amount of isolation and placement complexity a target needs.
+
+| Level | Name | Examples |
+|---:|---|---|
+| 0 | Process/environment | uv, conda, .venv, direnv |
+| 1 | OS process sandbox | chroot, firejail, bubblewrap |
+| 2 | Container/workspace engine | WSL, Docker, Podman, LXC |
+| 3 | VM/microVM | virsh/KVM, Hyper-V, Firecracker |
+| 4 | Pooled/remote host | Proxmox, remote libvirt |
+| 5 | Transport/policy overlay | future Hydra, encrypted network exposure |
+
+The user should not have to memorize the backend command for each level. contain
+maps target intent to the configured engine and capability.
+
 ## recipe layer
 
 Human-readable source of the environment.

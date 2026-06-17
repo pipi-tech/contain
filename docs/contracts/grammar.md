@@ -17,6 +17,7 @@ contain <target>
 contain <target> <action>
 contain <target> <action> [args]
 contain <target> engine <engine>
+contain <target> level <level>
 ```
 
 Default action:
@@ -40,6 +41,7 @@ contain red.beam stop
 contain red.beam snap
 contain red.beam engine docker
 contain red.beam engine podman
+contain red.beam level 2
 ```
 
 ## User actions
@@ -52,6 +54,7 @@ contain red.beam engine podman
 | status | inspect target state | inspect target |
 | snap | create or record a snap node | snapshot/export |
 | engine | set or inspect the target engine | backend selection |
+| level | set or inspect containment level intent | backend selection |
 | recipe | inspect or edit the recipe layer | metadata |
 | prune | clean garbage layer | artifact cleanup |
 | list | list related nodes/history | enumerate targets |

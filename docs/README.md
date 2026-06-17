@@ -1,0 +1,32 @@
+# contain documentation
+
+Start here when reading or changing contain docs.
+
+## Primary docs
+
+| File | Purpose |
+|---|---|
+| `../README.md` | Project overview, install entrypoints, and current command surface. |
+| `backends.md` | Backend taxonomy grouped by containment level. |
+| `contracts/README.md` | Index for command contracts and phase plan. |
+| `contracts/grammar.md` | User/object grammar and developer/debug grammar. |
+| `contracts/lexicon.md` | End-user vocabulary: target, snap, engine, layers, lifecycle. |
+| `contracts/common-rules.md` | Numbered rules for exit codes, output, diagnostics, and tests. |
+| `contracts/backend-capability-matrix.md` | Backend command capability matrix. |
+| `contracts/smoke-tiers.md` | Tiered smoke test model and execution order. |
+| `../windows/README.md` | Windows-native usage and WSL smoke details. |
+
+## Documentation rules
+
+Committed docs should describe contain itself:
+
+```text
+project behavior
+command grammar
+backend contracts
+test tiers
+install/runtime usage
+```
+
+Do not commit generated logs, local scratch files, or implementation-provider
+instructions.

@@ -1,11 +1,13 @@
 # backend capability matrix
 
-This matrix tracks what each backend can do per OS.
+This matrix tracks what each backend can do per OS and containment level.
+
+The backend families come from `docs/backends.md`.
 
 The x-axis is the contain command surface:
 
 ```text
-Backend | OS | check | list | status | start | stop | enter | snap | events/timing
+Backend | OS | Level | check | list | status | start | stop | enter | snap | events/timing
 ```
 
 Status values:
@@ -21,30 +23,33 @@ unknown   needs audit
 
 ## Local Linux containers and VMs
 
-| Backend | OS | check | list | status | start | stop | enter | snap | events/timing |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| podman | Linux | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
-| docker | Linux | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
-| virsh/KVM | Linux | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
-| lxc/lxd | Linux | planned | planned | planned | planned | planned | planned | planned | yes |
+| Backend | OS | Level | check | list | status | start | stop | enter | snap | events/timing |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| uv/venv/conda | Linux | 0 | planned | planned | planned | planned | planned | planned | planned | yes |
+| podman | Linux | 2 | partial | partial | partial | partial | partial | partial | partial | yes |
+| docker | Linux | 2 | planned | planned | planned | planned | planned | planned | planned | yes |
+| lxc/lxd | Linux | 2 | planned | planned | planned | planned | planned | planned | planned | yes |
+| virsh/KVM | Linux | 3 | partial | partial | partial | partial | partial | partial | partial | yes |
 
 ## Windows-native workloads
 
-| Backend | OS | check | list | status | start | stop | enter | snap | events/timing |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| wsl | Windows | partial | partial | partial | partial | partial | partial | partial | yes |
-| docker | Windows | detect | planned | planned | planned | planned | planned | planned | yes |
-| hyperv | Windows | detect | planned | planned | planned | planned | planned | planned | yes |
+| Backend | OS | Level | check | list | status | start | stop | enter | snap | events/timing |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| uv/venv/conda | Windows | 0 | planned | planned | planned | planned | planned | planned | planned | yes |
+| wsl | Windows | 2 | yes | yes | yes | partial | partial | yes | partial | yes |
+| docker | Windows | 2 | detect | planned | planned | planned | planned | planned | planned | yes |
+| hyperv | Windows | 3 | detect | planned | planned | planned | planned | planned | planned | yes |
 
 ## Remote and infrastructure backends
 
-| Backend | OS | check | list | status | start | stop | enter | snap | events/timing |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| proxmox | Linux | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
-| proxmox | Windows | planned | planned | planned | planned | planned | planned | planned | yes |
-| firecracker | Linux | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
-| wasm | Linux | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
-| wasm | Windows | unknown | unknown | unknown | unknown | unknown | unknown | unknown | yes |
+| Backend | OS | Level | check | list | status | start | stop | enter | snap | events/timing |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| proxmox | Linux | 4 | partial | partial | partial | partial | partial | partial | partial | yes |
+| proxmox | Windows | 4 | planned | planned | planned | planned | planned | planned | planned | yes |
+| remote libvirt | Linux | 4 | partial | partial | partial | partial | partial | partial | partial | yes |
+| firecracker | Linux | 3 | partial | partial | partial | partial | partial | partial | partial | yes |
+| wasm | Linux | 0/2 | partial | partial | partial | partial | partial | partial | partial | yes |
+| wasm | Windows | 0/2 | planned | planned | planned | planned | planned | planned | planned | yes |
 
 ## Audit questions
 

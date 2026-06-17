@@ -1,43 +1,63 @@
-===contain===
+# contain
 
-Unified CLI over VM and container backends. One command set — switch the backend in config.
+contain is a command language and harness for container, VM, environment, and
+remote backend engines.
+
+Its job is not to replace Docker, WSL, Proxmox, Podman, virsh, uv, conda, or
+future systems like Hydra. Its job is to give users one stable language for
+choosing the right containment level and entering, starting, stopping, listing,
+checking, and snapping named environments.
 
 ___
 
-## What it does
+## Mental model
 
-`contain` wraps Proxmox (pvesh/qm/pct), KVM/virsh, Podman, Firecracker, and Wasm behind a single consistent interface. Switch backends by changing one line in config. SSH transport is built in — run against a remote Proxmox node without changing any commands.
+User-facing target:
+
+```text
+contain red.beam
+contain red.beam start
+contain red.beam stop
+contain red.beam snap
+contain red.beam engine wsl
+```
+
+Developer/debug form:
+
+```text
+contain list
+contain status <target>
+contain start <target>
+contain stop <target>
+contain enter <target>
+contain snap <target> [name]
+contain check
+```
+
+The developer/debug form exists today. The object-first form is the next parser
+phase and is documented in `docs/contracts/grammar.md`.
 
 ___
 
-## Backends
+## Current backends
 
 | Backend     | Status      | Notes                                      |
 |-------------|-------------|---------------------------------------------|
-| virsh (KVM) | working     | Default. Needs libvirt-clients + qemu-kvm. |
+| WSL         | working     | Windows-native stage 1 backend.            |
+| virsh (KVM) | working     | Linux backend. Needs libvirt clients.      |
 | proxmox     | working     | Needs SSH key to Proxmox node.             |
 | podman      | stub        | Not yet implemented.                       |
 | firecracker | stub        | Not yet implemented.                       |
 | wasm        | stub        | Not yet implemented.                       |
+| Docker      | detection   | Windows detection stub; command support planned. |
+| Hyper-V     | detection   | Windows detection stub; command support planned. |
 
 ___
 
-## Dependencies
+See `docs/backends.md` for the backend taxonomy and
+`docs/contracts/backend-capability-matrix.md` for command capability status.
 
-```
-# Required for virsh backend
-apt install libvirt-clients qemu-kvm jq
-
-# Required for proxmox backend (on the Proxmox node itself)
-# pvesh / qm / pct ship with proxmox-ve — no separate install
-
-# On the machine running contain (for remote proxmox)
-apt install jq openssh-client
-```
-
-___
-
-## Install
+## Linux quick start
 
 ```bash
 git clone <this-repo> ~/tools/contain
@@ -47,39 +67,33 @@ contain check
 
 ___
 
-## Config
+## Windows quick start
 
-Edit `config/defaults/contain.env`:
-
-```bash
-# Use local KVM (default)
-CONTAIN_DEFAULT_BACKEND="virsh"
-CONTAIN_VIRSH_URI="qemu:///system"
-
-# Use remote Proxmox node (set hostname or IP, leave empty for local)
-CONTAIN_PROXMOX_HOST="ok"
-CONTAIN_PROXMOX_SSH_USER="root"
-CONTAIN_PROXMOX_NODE="pve"
+```powershell
+pwsh -File bin/contain.ps1 help
+pwsh -File bin/contain.ps1 check
+pwsh -File tests/windows/smoke.ps1
+pwsh -File tests/windows/smoke-wsl.ps1
 ```
-
-For remote Proxmox through a jump proxy, add to `~/.ssh/config`:
-
-```
-Host ok
-    HostName <ok-ip>
-    User root
-
-Host aes
-    HostName <aes-ip>
-    User root
-    ProxyJump ok
-```
-
-Then `CONTAIN_PROXMOX_HOST="ok"` or `"aes"` — contain never references the jump host directly.
-
-**Never commit real IPs or SSH keys.** Put local overrides in `config/local/contain.env.local` (gitignored).
 
 ___
+
+## Config
+
+Linux defaults:
+
+```bash
+CONTAIN_DEFAULT_BACKEND="virsh"
+CONTAIN_VIRSH_URI="qemu:///system"
+```
+
+Windows defaults:
+
+```powershell
+config/defaults/contain.windows.psd1
+```
+
+Local overrides belong under `config/local/` and are gitignored.
 
 ## Commands
 
@@ -87,7 +101,7 @@ ___
 contain list                  List all VMs and containers
 contain start  <target>       Start a VM or container
 contain stop   <target>       Stop a VM or container
-contain status <target>       Show status (cpu, mem, uptime)
+contain status <target>       Show status
 contain enter  <target>       Open interactive console
 contain snap   <target> [name] Take a snapshot
 contain check                 Verify toolchain + config
@@ -96,17 +110,24 @@ contain events [group]        Show event log
 contain timing [group]        Show timing log
 ```
 
-`<target>` is a name or numeric ID. contain resolves names via a local registry cache, falling back to a live pvesh/virsh query.
+`<target>` is a named environment or backend-native target. The target registry
+and snap model are defined in the contract docs and will be wired in later
+phases.
 
 ___
 
-## Demo
+## Smoke tests
 
-```bash
-./demo/demo.sh
+```powershell
+pwsh -File tests/windows/smoke.ps1
+pwsh -File tests/windows/smoke-wsl.ps1
 ```
 
-Read-only. Runs check + list + status. No VMs are created or destroyed.
+```bash
+bash bin/contain check
+```
+
+Smoke tiers are defined in `docs/contracts/smoke-tiers.md`.
 
 ___
 
@@ -119,31 +140,6 @@ lib/plugins/             one directory per command
 lib/plugins/engine/      backend adapters (proxmox.sh, virsh.sh, ...)
 config/defaults/         contain.env, safety.env
 data/                    runtime state (gitignored, rebuilt on boot)
-docs/backends.md         full VM/container taxonomy
+docs/backends.md         backend taxonomy by containment level
+docs/contracts/          command language, grammar, rules, smoke tiers
 ```
-
-
-___
-
-## Windows native version
-
-The Windows implementation lives beside the Linux Bash implementation. It does not replace `bin/contain`.
-
-```powershell
-pwsh -File bin/contain.ps1 help
-pwsh -File bin/contain.ps1 version
-pwsh -File bin/contain.ps1 check
-```
-
-Windows-specific files:
-
-```text
-bin/contain.ps1                  PowerShell 7+ entrypoint
-bin/contain.cmd                  cmd.exe launcher
-lib-win/                          PowerShell-native core, plugins, and backends
-config/defaults/contain.windows.psd1
-windows/README.md                 Windows usage notes
-tests/windows/                    Windows smoke/Pester tests
-```
-
-Stage 1 Windows backend support is WSL-first. Docker and Hyper-V are detection stubs until later stages.

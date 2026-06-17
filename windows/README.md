@@ -75,6 +75,17 @@ events  [group] [limit]  Show event stream
 timing  [group] [limit]  Show timing stream
 ```
 
+The current runtime implements the developer/debug command form. The planned
+user form is documented in `docs/contracts/grammar.md`:
+
+```text
+contain <target>
+contain <target> start
+contain <target> stop
+contain <target> snap
+contain <target> engine wsl
+```
+
 ## WSL examples
 
 ```powershell
@@ -87,6 +98,28 @@ pwsh -File bin/contain.ps1 start Ubuntu
 pwsh -File bin/contain.ps1 stop Ubuntu
 pwsh -File bin/contain.ps1 snap Ubuntu my-snap
 pwsh -File bin/contain.ps1 enter Ubuntu
+pwsh -File bin/contain.ps1 enter Ubuntu uname -s
+```
+
+## Smoke tests
+
+Backend-free and detection smoke:
+
+```powershell
+pwsh -File tests/windows/smoke.ps1
+```
+
+Real WSL smoke:
+
+```powershell
+pwsh -File tests/windows/smoke-wsl.ps1
+```
+
+Mutation and artifact tiers are opt-in:
+
+```powershell
+pwsh -File tests/windows/smoke-wsl.ps1 -AllowMutation
+pwsh -File tests/windows/smoke-wsl.ps1 -AllowArtifact
 ```
 
 ## Runtime data
@@ -96,7 +129,7 @@ The CLI writes runtime state to `data/` (gitignored, created automatically):
 ```text
 data/events/streams/    — event TSV files
 data/timing/            — timing TSV files
-data/registry/          — command/plugin registry TSV snapshots
+data/registry/windows/  — Windows command/plugin registry TSV snapshots
 data/snaps/wsl/         — WSL export snapshots (.tar)
 ```
 

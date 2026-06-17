@@ -1,167 +1,103 @@
-===backends===
+# contain backend services reference
 
-# contain — Backend Services Reference
+contain aims to be a stable command language over multiple containment engines.
+This file is the backend taxonomy. The command contract and user grammar live in
+`docs/contracts/`.
 
-Source: CLAUDE.md taxonomy. Use this when building or prioritizing engine files.
+Backends are grouped by containment level so users and developers can choose the
+right amount of isolation for the job.
 
-___
+## Containment levels
 
-## Layer 1 — OS-Level (System & Process Isolation)
+| Level | Name | Examples | Use When |
+|---:|---|---|---|
+| 0 | Process/environment | uv, conda, .venv, direnv | You need dependency isolation, not OS isolation. |
+| 1 | OS process isolation | chroot, bubblewrap, firejail | You need a lightweight local sandbox. |
+| 2 | Container engine | Docker, Podman, LXC/LXD, WSL | You need a reusable service/workspace boundary. |
+| 3 | VM/microVM | virsh/KVM, Hyper-V, Firecracker, Kata | You need kernel or machine isolation. |
+| 4 | Host/pool orchestration | Proxmox, remote libvirt, future Hydra | You need pooled hardware, remote targets, or fleet placement. |
+| 5 | Policy/transport overlay | encryption, DNS, network exposure, Hydra | You need distribution or access control beyond local runtime. |
 
-### Container Engines (high-level CLIs)
+contain should expose the same language across levels where the backend can
+support the capability.
 
-| Backend        | CLI          | Engine file              | Status     |
-|----------------|--------------|--------------------------|------------|
-| Podman         | podman       | engine/podman.sh         | stub       |
-| LXD / LXC      | lxc / lxd    | engine/lxc.sh            | missing    |
-| Docker         | docker       | engine/docker.sh         | skip — podman covers it |
-| systemd-nspawn | systemd-nspawn | engine/nspawn.sh       | future     |
-| Buildah        | buildah      | engine/buildah.sh        | future     |
+## Local Linux containers and runtimes
 
-### Low-Level OCI Runtimes (OCI-Spec Mutator pattern)
+| Backend | CLI/API | Engine File | Containment Level | Status |
+|---|---|---|---:|---|
+| Podman | `podman` | `lib/plugins/engine/podman.sh` | 2 | stub |
+| Docker | `docker` | planned | 2 | planned |
+| LXC/LXD | `lxc` / LXD API | planned | 2 | planned |
+| systemd-nspawn | `systemd-nspawn` | planned | 2 | future |
+| Buildah | `buildah` | planned | 0/2 | future |
 
-| Backend | Language | Engine file         | Status  |
-|---------|----------|---------------------|---------|
-| runc    | Go       | engine/runc.sh      | future  |
-| crun    | C        | engine/crun.sh      | future  |
-| youki   | Rust     | engine/youki.sh     | future  |
+## Low-level OCI runtimes
 
-### Legacy / OS-Native
+| Backend | Runtime | Engine File | Containment Level | Status |
+|---|---|---|---:|---|
+| runc | OCI runtime | planned | 2 | future |
+| crun | OCI runtime | planned | 2 | future |
+| youki | OCI runtime | planned | 2 | future |
 
-| Backend        | Notes                          | Status  |
-|----------------|--------------------------------|---------|
-| chroot         | process root isolation only    | future  |
-| FreeBSD Jails  | non-Linux, skip for now        | skip    |
-| Solaris Zones  | non-Linux, skip for now        | skip    |
+## Windows-native workloads
 
-___
+| Backend | CLI/API | Engine File | Containment Level | Status |
+|---|---|---|---:|---|
+| WSL | `wsl.exe` | `lib-win/Contain.Backends/Wsl.psm1` | 2 | implemented, real smoke |
+| Docker Desktop | `docker.exe` | `lib-win/Contain.Backends/Docker.psm1` | 2 | detection only |
+| Hyper-V | PowerShell Hyper-V module | `lib-win/Contain.Backends/HyperV.psm1` | 3 | detection only |
 
-## Layer 2 — MicroVM & Sandboxed Containers
+## VMs, microVMs, and hypervisors
 
-| Backend          | Notes                                       | Engine file              | Status  |
-|------------------|---------------------------------------------|--------------------------|---------|
-| Firecracker      | AWS KVM microVMs, Rust, serverless-origin   | engine/firecracker.sh    | stub    |
-| Kata Containers  | VM isolation per container pod              | engine/kata.sh           | future  |
-| gVisor           | user-space kernel proxy (Google)            | engine/gvisor.sh         | future  |
-| Cloud Hypervisor | KVM, cloud-native, Rust                     | engine/cloud-hv.sh       | future  |
-| Sysbox           | nested workloads (docker-in-docker, k8s)    | engine/sysbox.sh         | future  |
+| Backend | CLI/API | Engine File | Containment Level | Status |
+|---|---|---|---:|---|
+| virsh/KVM | `virsh` | `lib/plugins/engine/virsh.sh` | 3 | implemented |
+| Firecracker | API/CLI | `lib/plugins/engine/firecracker.sh` | 3 | stub |
+| Kata Containers | OCI/VM runtime | planned | 3 | future |
+| Cloud Hypervisor | API/CLI | planned | 3 | future |
+| Xen | CLI/API | planned | 3 | future |
 
-___
+## Remote and pooled infrastructure
 
-## Layer 3 — Hardware Virtualization
+| Backend | CLI/API | Engine File | Containment Level | Status |
+|---|---|---|---:|---|
+| Proxmox VE | `pvesh`, `qm`, `pct` | `lib/plugins/engine/proxmox.sh` | 4 | implemented |
+| remote libvirt | `virsh` URI | `lib/plugins/engine/virsh.sh` | 4 | implemented where libvirt is configured |
+| Hydra | planned transport/orchestrator | planned | 5 | future |
 
-### Type-1 Bare-Metal Hypervisors
+## Language and portable runtimes
 
-| Backend     | Notes                                      | Engine file           | Status      |
-|-------------|--------------------------------------------|-----------------------|-------------|
-| Proxmox VE  | KVM + LXC + management UI, Machine A       | engine/proxmox.sh     | implemented |
-| Xen         | cloud-grade, Qubes OS base                 | engine/xen.sh         | future      |
-| VMware ESXi | proprietary, skip                          | —                     | skip        |
-| Hyper-V     | Windows host only                          | engine/hyperv.sh      | future      |
+| Backend | CLI/API | Engine File | Containment Level | Status |
+|---|---|---|---:|---|
+| Wasm | Wasmtime/WasmEdge/Wasmer | `lib/plugins/engine/wasm.sh` | 0/2 | stub |
+| BEAM | runtime/node boundary | none | 0 | out of current backend scope |
+| JVM | runtime boundary | none | 0 | out of current backend scope |
+| Python envs | uv/venv/conda | planned | 0 | future lexicon fit |
 
-### Type-2 / KVM-Backed Hypervisors
+## Security and hardening tools
 
-| Backend              | Notes                                          | Engine file        | Status  |
-|----------------------|------------------------------------------------|--------------------|---------|
-| KVM + QEMU + virsh   | already installed on pop-os (virsh: ok)        | engine/virsh.sh    | missing |
-| libvirt / virt-manager | API wrapper over KVM/QEMU                   | same as virsh.sh   | missing |
-| VirtualBox           | desktop use only, skip                         | —                  | skip    |
+These can be backends at Level 1 or policy layers on top of other backends.
 
-___
+| Tool | Role | Status |
+|---|---|---|
+| Firejail | local process sandbox | future |
+| Bubblewrap | unprivileged namespace sandbox | future |
+| NsJail | seccomp/namespace sandbox | future |
+| AppArmor/SELinux | policy layer | policy |
 
-## Layer 4 — Language & Application Runtimes
+## Integration patterns
 
-| Backend   | Notes                                          | Engine file       | Status  |
-|-----------|------------------------------------------------|-------------------|---------|
-| Wasm      | WasmEdge / Wasmtime / Wasmer                   | engine/wasm.sh    | stub    |
-| BEAM      | snap/conduit territory, not contain's job      | —                 | out     |
-| JVM       | not contain's job                              | —                 | out     |
-| Python    | not contain's job                              | —                 | out     |
-| Unikernels | MirageOS, IncludeOS, OSv — future research    | engine/unikernel.sh | future |
+| Pattern | Description | Examples |
+|---|---|---|
+| Direct exec wrapper | contain invokes a backend CLI and normalizes output | `wsl.exe`, `virsh`, `podman`, `pvesh`, `qm`, `pct` |
+| Socket/API adapter | contain talks to a daemon API | Docker socket, Podman socket, LXD socket |
+| OCI-spec mutator | contain builds OCI config and passes it to a runtime | runc, crun, youki |
+| Transport adapter | contain delegates placement/access to another layer | future Hydra |
 
-___
+## Relationship to the backend capability matrix
 
-## Layer 5 — Security & User-Space Hardening
+This file answers: "what backend families exist and what containment level do
+they represent?"
 
-| Backend          | Notes                                       | Status  |
-|------------------|---------------------------------------------|---------|
-| Firejail         | SUID sandbox via namespaces + seccomp       | future  |
-| Bubblewrap       | Flatpak underpinning, unprivileged sandbox  | future  |
-| NsJail           | Google, seccomp-bpf, network judges         | future  |
-| AppArmor/SELinux | policy layer — not a backend, cross-cutting | policy  |
-
-___
-
-## Integration Patterns
-
-Three ways contain talks to backends. Already decided.
-
-```
-Direct-Exec Wrapper     pvesh/qm/pct, virsh, podman run, docker run
-                        → parse config → exec CLI → capture output
-
-Socket/API Injection    /run/user/$UID/podman/podman.sock
-                        /var/run/docker.sock, /var/run/lxd/unix.socket
-                        → JSON payloads via curl or socat
-
-OCI-Spec Mutator        generate config.json per OCI spec
-                        → pass to runc / crun / youki via stdin/file
-```
-
-___
-
-## Hardware → Backend Map
-
-| Machine     | Hostname | GPU                  | Role                                   | Primary backends              |
-|-------------|----------|----------------------|----------------------------------------|-------------------------------|
-| aes         | aes      | AMD Pro 16GB ROCm    | dev workstation + ML node (same box)   | virsh now; Proxmox after install |
-| weyw        | weyw     | GTX 1080 Ti 11GB CUDA| CUDA compute node                      | virsh/KVM via SSH             |
-| ok          | ok       | GTX 1080 8GB CUDA    | jump proxy + cold storage              | SSH gateway; snap for ZFS     |
-
-___
-
-## Network Topology
-
-```
-internet / LAN
-      │
-     ok   (jump proxy + cold storage, GTX 1080)
-      ├── aes   (dev workstation + ML node, AMD Pro 16GB, Proxmox after install)
-      └── weyw  (CUDA compute, GTX 1080 Ti)
-```
-
-contain never needs to know about ok directly.
-SSH config handles ProxyJump transparently.
-
-~/.ssh/config (to be written when machines are networked):
-
-```
-Host ok
-    HostName <ok-ip>
-    User root
-
-Host aes
-    HostName <aes-ip>
-    User root
-    ProxyJump ok
-
-Host weyw
-    HostName <weyw-ip>
-    User root
-    ProxyJump ok
-```
-
-Then contain config just sets:
-    CONTAIN_PROXMOX_HOST="aes"                          # SSH handles the jump
-    CONTAIN_VIRSH_URI="qemu+ssh://root@weyw/system"
-
-___
-
-## v0 Priority Order
-
-1. virsh (Machine B/C, already installed locally — unblock Kaggle now)
-2. proxmox (Machine A, after networking)
-3. podman (fill in stub)
-4. firecracker (fill in stub)
-5. lxc direct (if needed outside Proxmox)
-6. wasm (fill in stub)
+`docs/contracts/backend-capability-matrix.md` answers: "which contain commands
+does each backend currently satisfy?"
