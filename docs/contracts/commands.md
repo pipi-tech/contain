@@ -23,19 +23,38 @@ user command
 
 ## Common rules
 
+Numbered shared rules live in `common-rules.md`.
+
+Short form:
+
 ```text
-success exit code: 0
-usage error exit code: 1
-backend unavailable exit code: 1
-target missing exit code: 1
-unexpected backend failure exit code: 1
+0 means zen: command completed successfully.
+1 means not zen: usage, target, backend, or runtime failure.
+Backend tools may be noisy. contain output must be stable.
+Events and timing should be written when runtime initialization allows it.
 ```
 
-Tool-specific errors should be captured and normalized. Raw backend failures can
-be included as detail, but they should not replace contain's primary message.
+## Command forms
 
-Every command should write operation timing and event records when the runtime
-has initialized far enough to do so.
+contain supports two command surfaces.
+
+User/object form:
+
+```text
+contain <target>
+contain <target> <action>
+contain <target> engine <engine>
+```
+
+Developer/debug form:
+
+```text
+contain <command> [args]
+contain engine <engine> <command> [args]
+```
+
+The current runtime implements the developer/debug command form first. The
+object form is the user-facing grammar target for the next parser phase.
 
 ## Command stubs
 

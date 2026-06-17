@@ -8,15 +8,20 @@ contract.
 
 ## Phase plan
 
-The current working sequence is:
+Completed:
 
-1. Create command contract doc.
-2. Create backend capability matrix grouped by capability family.
-3. Refactor Windows smoke labels into tiers without changing behavior.
-4. Add Linux smoke tier plan or scaffold after checking current Linux test layout.
-5. Run smoke.
-6. Commit Phase 2.
-7. Begin Phase 3: real WSL backend smoke.
+1. Phase 2: Create cross-platform backend contracts.
+2. Phase 3: Add real WSL backend smoke.
+
+Current:
+
+3. Phase 4: Define user-facing lexicon, grammar, and numbered common rules.
+
+Next:
+
+4. Phase 5: Add parser support for object-first grammar.
+5. Phase 6: Add target/snap registry model.
+6. Phase 7: Connect object-first grammar to backend adapters.
 
 Update this list when the plan changes. Keep each phase independently
 committable.
@@ -25,6 +30,9 @@ committable.
 
 ```text
 commands.md                    Command grammar and required behavior.
+common-rules.md                Numbered rules for output, exit codes, and diagnostics.
+grammar.md                     User and developer command grammar.
+lexicon.md                     End-user vocabulary for targets, snaps, layers, and engines.
 backend-capability-matrix.md   Backend support matrix, grouped by capability.
 backend-audit.md               Backend audit checklist and findings format.
 smoke-tiers.md                 Test tiers for backend-free and real-backend smoke.
