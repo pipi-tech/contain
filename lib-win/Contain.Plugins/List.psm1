@@ -9,7 +9,7 @@ function Invoke-ContainList {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
     # Load backends

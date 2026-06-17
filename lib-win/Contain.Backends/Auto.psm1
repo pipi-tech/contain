@@ -14,7 +14,7 @@ function Import-ContainBackendDependencies {
         $path = Join-Path $backendDir "$backend.psm1"
 
         if (Test-Path $path) {
-            Import-Module $path -Force -DisableNameChecking -Scope Local
+            Import-Module $path -Force -DisableNameChecking -Global
         }
     }
 }

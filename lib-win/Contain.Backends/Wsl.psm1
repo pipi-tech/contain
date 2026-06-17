@@ -23,7 +23,7 @@ function Test-WslAvailable {
             $result.Detail = 'wsl.exe found but returned no distros'
             return $result
         }
-        $distros = Parse-WslList -Raw $raw
+        $distros = @(Parse-WslList -Raw $raw)
         if ($distros.Count -eq 0) {
             $result.Detail = 'wsl.exe found but no distros registered'
             return $result
@@ -50,7 +50,7 @@ function Parse-WslList {
 
     foreach ($line in $Raw) {
         # wsl.exe sometimes emits UTF-16 with BOM; ToString() normalises it
-        $text = $line.ToString().Trim()
+        $text = ($line.ToString() -replace [string][char]0, '').Trim()
         if (-not $text) { continue }
 
         # Skip header line(s)
@@ -181,7 +181,13 @@ function Invoke-WslStop {
 # Public: Invoke-WslEnter
 # ---------------------------------------------------------------------------
 function Invoke-WslEnter {
-    param([string]$Target, [hashtable]$Config)
+    param([string]$Target, [string[]]$Command = @(), [hashtable]$Config)
+
+    if ($Command -and $Command.Count -gt 0) {
+        Write-Output "contain enter (wsl): running command in '$Target'..."
+        & wsl.exe -d $Target -- @Command
+        return $LASTEXITCODE
+    }
 
     Write-Output "contain enter (wsl): opening shell in '$Target'..."
     & wsl.exe -d $Target

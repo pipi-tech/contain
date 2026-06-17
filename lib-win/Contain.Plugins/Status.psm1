@@ -9,16 +9,16 @@ function Invoke-ContainStatus {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
-    if (-not $Args -or -not $Args[0]) {
+    if (-not $CommandArgs -or -not $CommandArgs[0]) {
         Write-Output "contain: missing required argument <target>"
         Write-Output "Usage: contain status <target>"
         return 1
     }
 
-    $target = $Args[0]
+    $target = $CommandArgs[0]
 
     $backendsDir = Join-Path $RepoRoot 'lib-win' 'Contain.Backends'
     foreach ($be in @('Wsl', 'Docker', 'HyperV', 'Auto')) {

@@ -9,11 +9,11 @@ function Invoke-ContainTiming {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
-    $group = if ($Args.Count -ge 1 -and $Args[0]) { $Args[0] } else { 'operation' }
-    $limit = if ($Args.Count -ge 2 -and $Args[1]) { [int]$Args[1] } else { 20 }
+    $group = if ($CommandArgs.Count -ge 1 -and $CommandArgs[0]) { $CommandArgs[0] } else { 'operation' }
+    $limit = if ($CommandArgs.Count -ge 2 -and $CommandArgs[1]) { [int]$CommandArgs[1] } else { 20 }
 
     Show-ContainTiming -RepoRoot $RepoRoot -Group $group -Limit $limit
 

@@ -143,12 +143,19 @@ failure:
 
 ### contain enter <target>
 
+Optional non-interactive form:
+
+```text
+contain enter <target> <command> [args...]
+```
+
 ```text
 requires backend capability: interactive shell
 requires target: yes
 success:
   enter target shell/session
   return backend session exit code where meaningful
+  non-interactive form runs command in target and returns command exit code
 failure:
   missing target argument exits 1
   target not found exits 1

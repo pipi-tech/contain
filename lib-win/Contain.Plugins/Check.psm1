@@ -11,7 +11,7 @@ function Invoke-ContainCheck {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
     $overallOk = $true

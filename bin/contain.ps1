@@ -11,18 +11,12 @@
     pwsh -File bin/contain.ps1 check
 #>
 
-[CmdletBinding()]
-param(
-    [Parameter(Position = 0)]
-    [Alias('h')]
-    [string]$Command = 'help',
-
-    [Parameter(Position = 1, ValueFromRemainingArguments)]
-    [string[]]$Args = @()
-)
-
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+$CommandLine = @($args)
+$Command = if ($CommandLine.Count -gt 0) { $CommandLine[0] } else { 'help' }
+$CommandArgs = if ($CommandLine.Count -gt 1) { @($CommandLine[1..($CommandLine.Count - 1)]) } else { @() }
 
 if ($Command -in @('--help', '-help', '-h', '/?')) {
     $Command = 'help'
@@ -46,7 +40,7 @@ foreach ($mod in @('Loader', 'Events', 'Timing', 'Registry', 'Plugins')) {
 Initialize-ContainCore -RepoRoot $RepoRoot
 
 $global:CONTAIN_LAST_EXIT_CODE = 0
-Invoke-ContainCommand -Command $Command -Args $Args
+Invoke-ContainCommand -Command $Command -CommandArgs $CommandArgs
 
 if ($null -eq $global:CONTAIN_LAST_EXIT_CODE) {
     exit 0

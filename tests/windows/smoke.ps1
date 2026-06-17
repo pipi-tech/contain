@@ -15,7 +15,8 @@
 
 [CmdletBinding()]
 param(
-    [string]$WslDistro = ''
+    [string]$WslDistro = '',
+    [switch]$RunRealBackend
 )
 
 Set-StrictMode -Version Latest
@@ -92,32 +93,32 @@ if (-not (Test-Path $Contain)) {
 Write-Output "Tier 0: CLI grammar"
 
 Test-Case 'version exits 0 and prints version' {
-    $r = Invoke-Contain @('version')
+    $r = Invoke-Contain -CmdArgs @('version')
     Assert-ExitCode $r -Expected 0 -Contains 'contain'
 }
 
 Test-Case 'help exits 0 and prints usage' {
-    $r = Invoke-Contain @('help')
+    $r = Invoke-Contain -CmdArgs @('help')
     Assert-ExitCode $r -Expected 0 -Contains 'Usage'
 }
 
 Test-Case 'plugins exits 0 and lists commands' {
-    $r = Invoke-Contain @('plugins')
+    $r = Invoke-Contain -CmdArgs @('plugins')
     Assert-ExitCode $r -Expected 0 -Contains 'contain plugins'
 }
 
 Test-Case 'check exits 0 and prints Core section' {
-    $r = Invoke-Contain @('check')
+    $r = Invoke-Contain -CmdArgs @('check')
     Assert-ExitCode $r -Expected 0 -Contains 'Core:'
 }
 
 Test-Case 'events exits 0 for operations group' {
-    $r = Invoke-Contain @('events', 'operations', '5')
+    $r = Invoke-Contain -CmdArgs @('events', 'operations', '5')
     Assert-ExitCode $r -Expected 0 -Contains 'contain events'
 }
 
 Test-Case 'timing exits 0 for operation group' {
-    $r = Invoke-Contain @('timing', 'operation', '5')
+    $r = Invoke-Contain -CmdArgs @('timing', 'operation', '5')
     Assert-ExitCode $r -Expected 0 -Contains 'contain timing'
 }
 
@@ -128,32 +129,32 @@ Write-Output ''
 Write-Output "Tier 0: Error handling"
 
 Test-Case 'unknown command exits 1' {
-    $r = Invoke-Contain @('definitely-not-a-command')
+    $r = Invoke-Contain -CmdArgs @('definitely-not-a-command')
     Assert-ExitCode $r -Expected 1
 }
 
 Test-Case 'status without target exits 1' {
-    $r = Invoke-Contain @('status')
+    $r = Invoke-Contain -CmdArgs @('status')
     Assert-ExitCode $r -Expected 1 -Contains 'missing required argument'
 }
 
 Test-Case 'start without target exits 1' {
-    $r = Invoke-Contain @('start')
+    $r = Invoke-Contain -CmdArgs @('start')
     Assert-ExitCode $r -Expected 1 -Contains 'missing required argument'
 }
 
 Test-Case 'stop without target exits 1' {
-    $r = Invoke-Contain @('stop')
+    $r = Invoke-Contain -CmdArgs @('stop')
     Assert-ExitCode $r -Expected 1 -Contains 'missing required argument'
 }
 
 Test-Case 'enter without target exits 1' {
-    $r = Invoke-Contain @('enter')
+    $r = Invoke-Contain -CmdArgs @('enter')
     Assert-ExitCode $r -Expected 1 -Contains 'missing required argument'
 }
 
 Test-Case 'snap without target exits 1' {
-    $r = Invoke-Contain @('snap')
+    $r = Invoke-Contain -CmdArgs @('snap')
     Assert-ExitCode $r -Expected 1 -Contains 'missing required argument'
 }
 
@@ -184,17 +185,21 @@ Test-Case 'registry/commands/commands.tsv created after check' {
 Write-Output ''
 Write-Output "Tier 2-4: WSL backend"
 
-$wslExe  = Get-Command 'wsl.exe' -ErrorAction SilentlyContinue
-$wslOk   = $false
-$distro  = $WslDistro
+$wslExe        = Get-Command 'wsl.exe' -ErrorAction SilentlyContinue
+$wslOk         = $false
+$wslSkipReason = 'wsl.exe not found or no distros registered'
+$distro        = $WslDistro
 
-if ($wslExe) {
+if (-not $RunRealBackend) {
+    $wslSkipReason = 'requires -RunRealBackend; use tests/windows/smoke-wsl.ps1 for real WSL checks'
+} elseif ($wslExe) {
     $raw = & wsl.exe --list --verbose 2>&1
     if ($LASTEXITCODE -eq 0 -and $raw) {
         # Try to find first available distro if none specified
         if (-not $distro) {
             foreach ($line in $raw) {
-                if ($line -match '^\*?\s*(\S+)\s+(Running|Stopped)\s+\d+') {
+                $text = ($line.ToString() -replace [string][char]0, '').Trim()
+                if ($text -match '^\*?\s*(\S+)\s+(Running|Stopped)\s+\d+') {
                     $distro = $Matches[1]
                     break
                 }
@@ -205,44 +210,44 @@ if ($wslExe) {
 }
 
 if (-not $wslOk) {
-    Skip-Case 'list via WSL' 'wsl.exe not found or no distros registered'
-    Skip-Case 'status via WSL' 'wsl.exe not found or no distros registered'
-    Skip-Case 'start via WSL' 'wsl.exe not found or no distros registered'
-    Skip-Case 'stop via WSL' 'wsl.exe not found or no distros registered'
-    Skip-Case 'snap via WSL' 'wsl.exe not found or no distros registered'
+    Skip-Case 'list via WSL' $wslSkipReason
+    Skip-Case 'status via WSL' $wslSkipReason
+    Skip-Case 'start via WSL' $wslSkipReason
+    Skip-Case 'stop via WSL' $wslSkipReason
+    Skip-Case 'snap via WSL' $wslSkipReason
 } else {
     $env:CONTAIN_WINDOWS_MECH = 'wsl'
     Write-Output "  (using distro: $distro)"
 
     Test-Case 'list exits 0 and shows distros' {
-        $r = Invoke-Contain @('list')
+        $r = Invoke-Contain -CmdArgs @('list')
         Assert-ExitCode $r -Expected 0 -Contains 'wsl'
     }
 
     Test-Case "status $distro exits 0" {
-        $r = Invoke-Contain @('status', $distro)
+        $r = Invoke-Contain -CmdArgs @('status', $distro)
         Assert-ExitCode $r -Expected 0 -Contains 'mechanism: wsl'
     }
 
     Test-Case "start $distro exits 0" {
-        $r = Invoke-Contain @('start', $distro)
+        $r = Invoke-Contain -CmdArgs @('start', $distro)
         Assert-ExitCode $r -Expected 0
     }
 
     Test-Case "stop $distro exits 0" {
-        $r = Invoke-Contain @('stop', $distro)
+        $r = Invoke-Contain -CmdArgs @('stop', $distro)
         Assert-ExitCode $r -Expected 0
     }
 
     Test-Case "snap $distro smoke-test-snap (new)" {
         $snapPath = Join-Path $RepoRoot 'data' 'snaps' 'wsl' $distro 'smoke-test-snap.tar'
         if (Test-Path $snapPath) { Remove-Item $snapPath -Force }
-        $r = Invoke-Contain @('snap', $distro, 'smoke-test-snap')
+        $r = Invoke-Contain -CmdArgs @('snap', $distro, 'smoke-test-snap')
         Assert-ExitCode $r -Expected 0
     }
 
     Test-Case "snap $distro smoke-test-snap refuses overwrite" {
-        $r = Invoke-Contain @('snap', $distro, 'smoke-test-snap')
+        $r = Invoke-Contain -CmdArgs @('snap', $distro, 'smoke-test-snap')
         Assert-ExitCode $r -Expected 1 -Contains 'already exists'
     }
 
@@ -257,7 +262,7 @@ Write-Output "Tier 1: Backend detection/error path"
 
 Test-Case 'list with forced unknown mech exits 1' {
     $env:CONTAIN_WINDOWS_MECH = '__no_such_backend__'
-    $r = Invoke-Contain @('list')
+    $r = Invoke-Contain -CmdArgs @('list')
     Remove-Item Env:\CONTAIN_WINDOWS_MECH -ErrorAction SilentlyContinue
     Assert-ExitCode $r -Expected 1
 }

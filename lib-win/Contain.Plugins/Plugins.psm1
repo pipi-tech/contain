@@ -9,7 +9,7 @@ function Invoke-ContainPlugins {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
     Write-Output "contain plugins (Windows native)"

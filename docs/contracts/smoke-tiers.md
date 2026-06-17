@@ -83,3 +83,12 @@ Tier 3 skips unless mutation is explicitly allowed.
 Tier 4 skips unless artifact creation is explicitly allowed.
 Tier 5 is manual until a safe automation strategy exists.
 ```
+
+Windows default smoke keeps real-backend checks skipped unless `-RunRealBackend`
+is passed. Real WSL checks live in `tests/windows/smoke-wsl.ps1`.
+
+On Windows WSL, Tier 5 can also be tested non-interactively:
+
+```text
+contain enter <target> uname -s
+```

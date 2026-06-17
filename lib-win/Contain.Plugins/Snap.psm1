@@ -9,17 +9,17 @@ function Invoke-ContainSnap {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
-    if (-not $Args -or -not $Args[0]) {
+    if (-not $CommandArgs -or -not $CommandArgs[0]) {
         Write-Output "contain: missing required argument <target>"
         Write-Output "Usage: contain snap <target> [name]"
         return 1
     }
 
-    $target   = $Args[0]
-    $snapName = if ($Args.Count -ge 2 -and $Args[1]) { $Args[1] } else { $null }
+    $target   = $CommandArgs[0]
+    $snapName = if ($CommandArgs.Count -ge 2 -and $CommandArgs[1]) { $CommandArgs[1] } else { $null }
 
     $backendsDir = Join-Path $RepoRoot 'lib-win' 'Contain.Backends'
     foreach ($be in @('Wsl', 'Docker', 'HyperV', 'Auto')) {

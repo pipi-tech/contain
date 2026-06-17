@@ -9,16 +9,21 @@ function Invoke-ContainEnter {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
-    if (-not $Args -or -not $Args[0]) {
+    if (-not $CommandArgs -or -not $CommandArgs[0]) {
         Write-Output "contain: missing required argument <target>"
         Write-Output "Usage: contain enter <target>"
         return 1
     }
 
-    $target = $Args[0]
+    $target = $CommandArgs[0]
+    $command = @()
+
+    if ($CommandArgs.Count -gt 1) {
+        $command = @($CommandArgs[1..($CommandArgs.Count - 1)])
+    }
 
     $backendsDir = Join-Path $RepoRoot 'lib-win' 'Contain.Backends'
     foreach ($be in @('Wsl', 'Docker', 'HyperV', 'Auto')) {
@@ -34,7 +39,7 @@ function Invoke-ContainEnter {
     }
 
     switch ($backend) {
-        'wsl'    { return Invoke-WslEnter    -Target $target -Config $Config }
+        'wsl'    { return Invoke-WslEnter    -Target $target -Command $command -Config $Config }
         'docker' { return Invoke-DockerEnter -Target $target -Config $Config }
         'hyperv' { return Invoke-HyperVEnter -Target $target -Config $Config }
         default  { Write-Output "contain: unknown backend '$backend'"; return 1 }

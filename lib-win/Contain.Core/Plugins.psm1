@@ -30,7 +30,7 @@ function Register-ContainPlugins {
 function Invoke-ContainCommand {
     param(
         [string]$Command,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
     $repoRoot = Get-ContainRepoRoot
@@ -42,7 +42,7 @@ function Invoke-ContainCommand {
     $t = Start-ContainTiming -Command $Command -Phase 'dispatch' -Mode 'windows' -Source 'contain.ps1'
 
     try {
-        Dispatch-Command -Command $Command -Args $Args -RepoRoot $repoRoot -Config $cfg
+        Dispatch-Command -Command $Command -CommandArgs $CommandArgs -RepoRoot $repoRoot -Config $cfg
 
         $exitCode = [int]$script:ContainLastExitCode
         $global:CONTAIN_LAST_EXIT_CODE = $exitCode
@@ -68,7 +68,7 @@ function Invoke-ContainCommand {
 function Dispatch-Command {
     param(
         [string]$Command,
-        [string[]]$Args,
+        [string[]]$CommandArgs,
         [string]$RepoRoot,
         [hashtable]$Config
     )
@@ -90,7 +90,7 @@ function Dispatch-Command {
         return
     }
 
-    $result = @(& $handlerFn -RepoRoot $RepoRoot -Config $Config -Args $Args)
+    $result = @(& $handlerFn -RepoRoot $RepoRoot -Config $Config -CommandArgs $CommandArgs)
 
     if ($result.Count -eq 0) {
         $script:ContainLastExitCode = 0

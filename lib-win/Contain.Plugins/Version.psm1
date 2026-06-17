@@ -9,7 +9,7 @@ function Invoke-ContainVersion {
     param(
         [string]$RepoRoot,
         [hashtable]$Config,
-        [string[]]$Args = @()
+        [string[]]$CommandArgs = @()
     )
 
     $version = $Config.Version
