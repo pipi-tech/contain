@@ -32,5 +32,17 @@ events [group] [limit]
 timing [group] [limit]
 ```
 
+Object-first grammar should also be verified:
+
+```text
+<target>
+<target> status
+<target> start
+<target> stop
+<target> enter
+<target> snap [name]
+<target> engine <engine>
+```
+
 Real-backend tests should skip unless the required backend and target are
 configured explicitly.

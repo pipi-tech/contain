@@ -130,6 +130,75 @@ contain_timing_command() {
     contain_timing_show_group "$timing_group" "$timing_limit"
 }
 
+contain_object_engine_action() {
+    local target="$1"
+    local engine="${2:-}"
+
+    echo "contain target engine"
+    echo
+    echo "  target: $target"
+
+    if [ -n "$engine" ]; then
+        echo "  requested engine: $engine"
+    fi
+
+    echo "  status: planned"
+    echo
+    echo "Engine changes will be implemented through the target/snap tree model, not by mutating default config."
+}
+
+contain_object_default_action() {
+    local target="$1"
+    local status_output
+    local status_code
+
+    if status_output="$(contain_plugin_invoke_command status "$target" 2>&1)"; then
+        status_code=0
+    else
+        status_code="$?"
+    fi
+
+    printf "%s\n" "$status_output"
+
+    if [ "$status_code" -ne 0 ]; then
+        return "$status_code"
+    fi
+
+    if printf "%s\n" "$status_output" | grep -Eiq '^[[:space:]]*state:[[:space:]]*Running[[:space:]]*$'; then
+        contain_plugin_invoke_command enter "$target"
+        return "$?"
+    fi
+
+    return 0
+}
+
+contain_object_command() {
+    local target="$1"
+    shift || true
+
+    local action="${1:-}"
+    if [ "$#" -gt 0 ]; then
+        shift || true
+    fi
+
+    case "$action" in
+        "")
+            contain_object_default_action "$target"
+            ;;
+        enter|status|start|stop|snap)
+            contain_plugin_invoke_command "$action" "$target" "$@"
+            ;;
+        engine)
+            contain_object_engine_action "$target" "${1:-}"
+            ;;
+        *)
+            echo "contain: unknown action '$action' for target '$target'" >&2
+            echo "Usage: contain <target> [enter|status|start|stop|snap|engine]" >&2
+            return 1
+            ;;
+    esac
+}
+
 contain_command_status="ok"
 contain_command_detail="Command completed"
 
@@ -163,17 +232,17 @@ case "$cmd" in
         fi
         ;;
     *)
-        if contain_plugin_invoke_command "$cmd" "$@"; then
-            contain_command_detail="Plugin command completed"
-        else
-            plugin_status="$?"
-            if [ "$plugin_status" -eq 2 ]; then
-                echo "Unknown command: $cmd" >&2
-                echo "Run: contain help" >&2
-                contain_command_detail="Unknown command"
+        if contain_registry_has_command "$cmd"; then
+            if contain_plugin_invoke_command "$cmd" "$@"; then
+                contain_command_detail="Plugin command completed"
             else
                 contain_command_detail="Plugin command failed"
+                contain_command_status="failed"
             fi
+        elif contain_object_command "$cmd" "$@"; then
+            contain_command_detail="Object command completed"
+        else
+            contain_command_detail="Object command failed"
             contain_command_status="failed"
         fi
         ;;
