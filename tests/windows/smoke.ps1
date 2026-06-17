@@ -174,8 +174,8 @@ Test-Case 'timing/operation/operations.tsv created after check' {
     @{ Passed = (Test-Path $tsvPath); Detail = "missing: $tsvPath" }
 }
 
-Test-Case 'registry/commands/commands.tsv created after check' {
-    $tsvPath = Join-Path $RepoRoot 'data' 'registry' 'commands' 'commands.tsv'
+Test-Case 'registry/windows/commands/commands.tsv created after check' {
+    $tsvPath = Join-Path $RepoRoot 'data' 'registry' 'windows' 'commands' 'commands.tsv'
     @{ Passed = (Test-Path $tsvPath); Detail = "missing: $tsvPath" }
 }
 

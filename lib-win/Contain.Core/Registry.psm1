@@ -99,8 +99,8 @@ function Get-AllPlugins {
 function Save-Registry {
     param([string]$RepoRoot)
 
-    $cmdPath    = Join-Path $RepoRoot 'data' 'registry' 'commands' 'commands.tsv'
-    $pluginPath = Join-Path $RepoRoot 'data' 'registry' 'plugins'  'plugins.tsv'
+    $cmdPath    = Join-Path $RepoRoot 'data' 'registry' 'windows' 'commands' 'commands.tsv'
+    $pluginPath = Join-Path $RepoRoot 'data' 'registry' 'windows' 'plugins'  'plugins.tsv'
 
     # Commands TSV
     $lines = @($script:CommandHeader)

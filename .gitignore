@@ -6,6 +6,10 @@ data/timing/summaries/*.tsv
 data/timing/workers/*.tsv
 data/registry/commands/*.tsv
 data/registry/plugins/*.tsv
+data/registry/linux/commands/*.tsv
+data/registry/linux/plugins/*.tsv
+data/registry/windows/commands/*.tsv
+data/registry/windows/plugins/*.tsv
 data/registry/*.json
 
 # Local config overrides — put real IPs, SSH hosts, and keys here, never commit

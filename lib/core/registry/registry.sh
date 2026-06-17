@@ -36,7 +36,7 @@
 # ==============================================================================
 
 contain_registry_init() {
-    CONTAIN_REGISTRY_DIR="$CONTAIN_DATA_DIR/registry"
+    CONTAIN_REGISTRY_DIR="$CONTAIN_DATA_DIR/registry/linux"
 
     CONTAIN_REGISTRY_PLUGINS_DIR="$CONTAIN_REGISTRY_DIR/plugins"
     CONTAIN_REGISTRY_COMMANDS_DIR="$CONTAIN_REGISTRY_DIR/commands"

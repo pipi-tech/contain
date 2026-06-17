@@ -130,8 +130,8 @@ function Initialize-DataDirectories {
         'data/timing/architectural',
         'data/timing/workers',
         'data/timing/summaries',
-        'data/registry/commands',
-        'data/registry/plugins',
+        'data/registry/windows/commands',
+        'data/registry/windows/plugins',
         'data/snaps/wsl'
     )
 
