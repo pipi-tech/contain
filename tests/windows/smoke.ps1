@@ -107,6 +107,18 @@ Test-Case 'plugins exits 0 and lists commands' {
     Assert-ExitCode $r -Expected 0 -Contains 'contain plugins'
 }
 
+Test-Case 'contain.cmd works when bin is on PATH' {
+    $oldPath = $env:PATH
+    try {
+        $binDir = Join-Path $RepoRoot 'bin'
+        $env:PATH = "$binDir;$oldPath"
+        $out = & contain.cmd version 2>&1
+        return @{ Passed = ($LASTEXITCODE -eq 0 -and (($out -join "`n").Contains('contain'))); Detail = "exit=$LASTEXITCODE output=[$($out -join "`n")]" }
+    } finally {
+        $env:PATH = $oldPath
+    }
+}
+
 Test-Case 'check exits 0 and prints Core section' {
     $r = Invoke-Contain -CmdArgs @('check')
     Assert-ExitCode $r -Expected 0 -Contains 'Core:'

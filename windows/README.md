@@ -10,11 +10,24 @@ pwsh -File bin/contain.ps1 version
 pwsh -File bin/contain.ps1 check
 ```
 
+To make `contain.cmd` available from any new PowerShell or cmd.exe session:
+
+```powershell
+pwsh -File windows/install.ps1 -AddToUserPath
+```
+
+Restart the shell, then run:
+
+```powershell
+contain.cmd help
+contain.cmd check
+```
+
 ## Entrypoint
 
 ```text
 bin/contain.ps1    — PowerShell 7+ entrypoint (primary)
-bin/contain.cmd    — optional cmd.exe launcher
+bin/contain.cmd    — cmd.exe/PATH launcher
 ```
 
 ## Backends (stage 1)

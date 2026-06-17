@@ -32,14 +32,14 @@ function contain {
         return 1
     }
 
-    & pwsh -File $script $Command @Rest
+    & pwsh -NoLogo -File $script $Command @Rest
     return $LASTEXITCODE
 }
 
 # ---------------------------------------------------------------------------
 # Quick aliases
 # ---------------------------------------------------------------------------
-Set-Alias clist   { contain list }
-Set-Alias ccheck  { contain check }
+function clist { contain list }
+function ccheck { contain check }
 
 Write-Host "contain aliases loaded. Try: contain help" -ForegroundColor Cyan

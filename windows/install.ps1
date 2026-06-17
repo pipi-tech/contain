@@ -10,12 +10,15 @@
 #>
 
 [CmdletBinding()]
-param()
+param(
+    [switch]$AddToUserPath
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
+$BinDir   = Join-Path $RepoRoot 'bin'
 
 Write-Output "contain Windows install/verify"
 Write-Output "  repo: $RepoRoot"
@@ -97,8 +100,8 @@ $dataDirs = @(
     'data/timing/architectural',
     'data/timing/workers',
     'data/timing/summaries',
-    'data/registry/commands',
-    'data/registry/plugins',
+    'data/registry/windows/commands',
+    'data/registry/windows/plugins',
     'data/snaps/wsl'
 )
 
@@ -108,6 +111,36 @@ foreach ($rel in $dataDirs) {
         New-Item -ItemType Directory -Path $full -Force | Out-Null
         Write-Output "[ok]   created $rel"
     }
+}
+
+# ── PATH integration ─────────────────────────────────────────────────────
+Write-Output ''
+Write-Output 'PATH integration:'
+
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$pathParts = @()
+if ($userPath) {
+    $pathParts = $userPath -split ';' | Where-Object { $_ }
+}
+
+$binOnPath = $false
+foreach ($part in $pathParts) {
+    if ([string]::Equals($part.TrimEnd('\'), $BinDir.TrimEnd('\'), [System.StringComparison]::OrdinalIgnoreCase)) {
+        $binOnPath = $true
+        break
+    }
+}
+
+if ($binOnPath) {
+    Write-Output "[ok]   bin directory already on user PATH"
+} elseif ($AddToUserPath) {
+    $newPath = if ($userPath) { "$userPath;$BinDir" } else { $BinDir }
+    [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+    Write-Output "[ok]   added bin directory to user PATH"
+    Write-Output "       restart your shell, then run: contain.cmd help"
+} else {
+    Write-Output "[skip] bin directory is not on user PATH"
+    Write-Output "       add it with: pwsh -File windows/install.ps1 -AddToUserPath"
 }
 
 # ── Smoke test ───────────────────────────────────────────────────────────
@@ -125,3 +158,4 @@ Write-Output ''
 Write-Output "contain is ready. Run:"
 Write-Output "  pwsh -File bin/contain.ps1 help"
 Write-Output "  pwsh -File bin/contain.ps1 check"
+Write-Output "  bin\contain.cmd help"
