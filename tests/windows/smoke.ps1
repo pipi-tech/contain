@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    contain Windows smoke tests — run on any machine with PowerShell 7.
+    contain Windows Tier 0-2 smoke tests — run on any machine with PowerShell 7.
 .DESCRIPTION
     Tests that must pass even without WSL, Docker, or Hyper-V.
     WSL-dependent tests are gated and skip gracefully when WSL is unavailable.
@@ -87,9 +87,9 @@ if (-not (Test-Path $Contain)) {
 }
 
 # ---------------------------------------------------------------------------
-# Group 1: Core commands (no backend required)
+# Tier 0: CLI grammar (no backend required)
 # ---------------------------------------------------------------------------
-Write-Output "Group 1: Core commands"
+Write-Output "Tier 0: CLI grammar"
 
 Test-Case 'version exits 0 and prints version' {
     $r = Invoke-Contain @('version')
@@ -122,10 +122,10 @@ Test-Case 'timing exits 0 for operation group' {
 }
 
 # ---------------------------------------------------------------------------
-# Group 2: Unknown command and missing args
+# Tier 0: Unknown command and missing args
 # ---------------------------------------------------------------------------
 Write-Output ''
-Write-Output "Group 2: Error handling"
+Write-Output "Tier 0: Error handling"
 
 Test-Case 'unknown command exits 1' {
     $r = Invoke-Contain @('definitely-not-a-command')
@@ -158,10 +158,10 @@ Test-Case 'snap without target exits 1' {
 }
 
 # ---------------------------------------------------------------------------
-# Group 3: Data file creation
+# Tier 0: Runtime data file creation
 # ---------------------------------------------------------------------------
 Write-Output ''
-Write-Output "Group 3: Data file creation"
+Write-Output "Tier 0: Runtime data file creation"
 
 Test-Case 'events/streams/operations.tsv created after check' {
     $tsvPath = Join-Path $RepoRoot 'data' 'events' 'streams' 'operations.tsv'
@@ -179,10 +179,10 @@ Test-Case 'registry/commands/commands.tsv created after check' {
 }
 
 # ---------------------------------------------------------------------------
-# Group 4: WSL tests (skipped when WSL unavailable)
+# Tier 2-4: WSL real-backend checks (skipped when WSL unavailable)
 # ---------------------------------------------------------------------------
 Write-Output ''
-Write-Output "Group 4: WSL backend"
+Write-Output "Tier 2-4: WSL backend"
 
 $wslExe  = Get-Command 'wsl.exe' -ErrorAction SilentlyContinue
 $wslOk   = $false
@@ -250,10 +250,10 @@ if (-not $wslOk) {
 }
 
 # ---------------------------------------------------------------------------
-# Group 5: No backend available
+# Tier 1: Backend detection/error path
 # ---------------------------------------------------------------------------
 Write-Output ''
-Write-Output "Group 5: No backend"
+Write-Output "Tier 1: Backend detection/error path"
 
 Test-Case 'list with forced unknown mech exits 1' {
     $env:CONTAIN_WINDOWS_MECH = '__no_such_backend__'

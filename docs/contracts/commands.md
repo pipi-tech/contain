@@ -1,0 +1,196 @@
+# contain command contract
+
+contain is a command language for container and VM backends.
+
+Backends are adapters. They do not define the language. Every OS-specific
+implementation should satisfy the same command contract where the backend can
+support the required capability.
+
+## Command flow
+
+```text
+user command
+  -> CLI entrypoint
+  -> command parser
+  -> command contract
+  -> backend capability check
+  -> backend adapter
+  -> backend tool
+  -> normalized output
+  -> normalized exit code
+  -> events and timing records
+```
+
+## Common rules
+
+```text
+success exit code: 0
+usage error exit code: 1
+backend unavailable exit code: 1
+target missing exit code: 1
+unexpected backend failure exit code: 1
+```
+
+Tool-specific errors should be captured and normalized. Raw backend failures can
+be included as detail, but they should not replace contain's primary message.
+
+Every command should write operation timing and event records when the runtime
+has initialized far enough to do so.
+
+## Command stubs
+
+### contain help
+
+```text
+requires backend: no
+requires target: no
+success:
+  print usage and command list
+  exit 0
+failure:
+  only runtime/bootstrap failure should fail
+```
+
+### contain version
+
+```text
+requires backend: no
+requires target: no
+success:
+  print contain version
+  exit 0
+```
+
+### contain plugins
+
+```text
+requires backend: no
+requires target: no
+success:
+  print registered commands/plugins
+  exit 0
+```
+
+### contain check
+
+```text
+requires backend: detection only
+requires target: no
+success:
+  print core readiness
+  print backend detection status
+  exit 0 when optional backends are missing
+failure:
+  required runtime failure exits 1
+  optional backend probe failures are reported, not thrown
+```
+
+### contain list
+
+```text
+requires backend capability: list targets
+requires target: no
+success:
+  print targets for the active backend
+  exit 0
+failure:
+  active backend unavailable exits 1
+  active backend has no list capability exits 1
+```
+
+### contain status <target>
+
+```text
+requires backend capability: inspect one target
+requires target: yes
+success:
+  print target identity, backend, mechanism, and state
+  exit 0
+failure:
+  missing target argument exits 1
+  target not found exits 1
+  backend unavailable exits 1
+```
+
+### contain start <target>
+
+```text
+requires backend capability: start target
+requires target: yes
+success:
+  start target or report already-running as stable success when backend supports it
+  exit 0
+failure:
+  missing target argument exits 1
+  target not found exits 1
+  backend unavailable exits 1
+  unsafe mutation without explicit test opt-in exits 1 in tests
+```
+
+### contain stop <target>
+
+```text
+requires backend capability: stop target
+requires target: yes
+success:
+  stop target or report already-stopped as stable success when backend supports it
+  exit 0
+failure:
+  missing target argument exits 1
+  target not found exits 1
+  backend unavailable exits 1
+```
+
+### contain enter <target>
+
+```text
+requires backend capability: interactive shell
+requires target: yes
+success:
+  enter target shell/session
+  return backend session exit code where meaningful
+failure:
+  missing target argument exits 1
+  target not found exits 1
+  backend unavailable exits 1
+test note:
+  full behavior may require manual or pseudo-interactive tests
+```
+
+### contain snap <target> [name]
+
+```text
+requires backend capability: snapshot or export artifact
+requires target: yes
+success:
+  create snapshot/export with stable name
+  print artifact identity/path where applicable
+  exit 0
+failure:
+  missing target argument exits 1
+  target not found exits 1
+  artifact already exists exits 1 unless overwrite is explicitly supported
+  backend unavailable exits 1
+```
+
+### contain events [group] [limit]
+
+```text
+requires backend: no
+success:
+  print selected event stream
+  exit 0
+failure:
+  invalid group exits 1
+```
+
+### contain timing [group] [limit]
+
+```text
+requires backend: no
+success:
+  print selected timing stream
+  exit 0
+failure:
+  invalid group exits 1
+```
