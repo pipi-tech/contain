@@ -29,6 +29,24 @@ contain check
 contain red.beam status
 ```
 
+PowerShell profile:
+
+```powershell
+. C:\path\to\contain\shell\contain.ps1
+```
+
+cmd.exe session:
+
+```bat
+call C:\path\to\contain\shell\contain.cmd
+```
+
+Git Bash, Linux, macOS, and Termux:
+
+```sh
+. "$HOME/path/to/contain/shell/contain.sh"
+```
+
 ## Model B: PATH launcher
 
 The PATH launcher is the convenience install model.

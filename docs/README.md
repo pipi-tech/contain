@@ -14,6 +14,7 @@ Start here when reading or changing contain docs.
 | `contracts/common-rules.md` | Numbered rules for exit codes, output, diagnostics, and tests. |
 | `contracts/backend-capability-matrix.md` | Backend command capability matrix. |
 | `contracts/smoke-tiers.md` | Tiered smoke test model and execution order. |
+| `../shell/` | Lazy-loader scripts for PowerShell, cmd.exe, and POSIX shells. |
 | `../windows/README.md` | Windows-native usage and WSL smoke details. |
 
 ## Documentation rules
