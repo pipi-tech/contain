@@ -47,6 +47,100 @@ support the capability.
 | Docker Desktop | `docker.exe` | `lib-win/Contain.Backends/Docker.psm1` | 2 | detection only |
 | Hyper-V | PowerShell Hyper-V module | `lib-win/Contain.Backends/HyperV.psm1` | 3 | detection only |
 
+### Windows engines that may already exist
+
+These are the first engines `contain list engine` should expose without asking
+the user to install anything.
+
+| Engine | Level | Detection | What contain can do first |
+|---|---:|---|---|
+| WSL | 2 | `wsl.exe --list --verbose` | List distros, status one distro, start, stop, enter, export snap. |
+| Hyper-V | 3 | Hyper-V PowerShell module / `Get-VM` | Detect host capability first; list/status/start/stop after adapter wiring. |
+| Windows Sandbox | 3 | Optional feature and `WindowsSandbox.exe` | Detect only at first; session-based sandbox support is future work. |
+| Windows Containers feature | 2 | Optional Windows feature plus container service | Detect only at first; Docker/containerd adapter decides runtime use. |
+| OpenSSH client | 4 | `ssh.exe` | Enables remote adapters later; not a VM engine by itself. |
+| PowerShell 7 | 0 | `pwsh` | Runtime shell for Windows contain, not a containment backend. |
+| cmd.exe / cscript.exe | 0 | present on Windows | Launcher candidates, not containment backends. |
+
+Default user-facing behavior:
+
+```text
+contain list engine
+```
+
+shows available engines only. It should not advertise engines that are absent
+unless the user asks for the audit view.
+
+Developer/audit behavior:
+
+```text
+contain list engine verbose
+```
+
+shows available, missing, detection-only, and planned adapters.
+
+### Windows engines that require install or feature enablement
+
+These should be offered through a consented setup flow, not silently installed.
+
+| Engine | Level | Install or enable source | Natural contain setup path |
+|---|---:|---|---|
+| WSL distro | 2 | Microsoft Store / `wsl.exe --install` / imported tar | Offer distro choices after WSL engine detection. |
+| Docker Desktop | 2 | official installer / winget | Offer Docker adapter setup when Docker is missing and user wants OCI containers. |
+| Podman Desktop / Podman Machine | 2 | official installer / winget | Offer rootless/container workflow where supported. |
+| Rancher Desktop | 2 | official installer / winget | Offer Kubernetes/container workflow when requested. |
+| containerd / nerdctl | 2 | package manager/manual install | Advanced OCI backend candidate. |
+| VirtualBox | 3 | official installer / winget | Desktop VM adapter candidate. |
+| VMware Workstation/Player | 3 | official installer | Desktop VM adapter candidate. |
+| QEMU for Windows | 3 | MSYS2/chocolatey/winget/manual | Advanced VM adapter candidate. |
+| Multipass | 3 | official installer / winget | Lightweight Ubuntu VM adapter candidate. |
+| Lima/Colima style layers | 2/3 | package manager where supported | Mainly macOS/Linux; Windows support depends on provider. |
+
+The setup language should be explain-first:
+
+```text
+contain setup engine docker
+```
+
+planned behavior:
+
+```text
+show what will be installed or enabled
+show who maintains the installer/source
+show the command contain would run
+ask for consent
+run the platform installer or print copy/paste commands
+run contain check
+run contain list engine
+```
+
+The low-trust bootstrap remains:
+
+```powershell
+. .\shell\contain.ps1
+contain check
+contain list engine
+```
+
+That lets users download contain, inspect one shell loader, and expose local
+VM/container powers before they choose any deeper install.
+
+### Windows discovery flow
+
+Discovery should be breadth-first before depth-first.
+
+```text
+1. list engines already visible on the host
+2. ask before deeper scanning
+3. inspect targets only for selected engines
+4. offer setup paths only for engines the user wants
+5. keep install commands visible and auditable
+```
+
+This keeps unknown code, downloaded projects, and risky experiments behind an
+explicit containment decision instead of making the host shell the default place
+where trust is spent.
+
 ## VMs, microVMs, and hypervisors
 
 | Backend | CLI/API | Engine File | Containment Level | Status |

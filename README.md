@@ -167,6 +167,20 @@ Smoke tiers are defined in `docs/contracts/smoke-tiers.md`.
 
 ___
 
+## Demos
+
+Read-only VM/container term quiz:
+
+```powershell
+pwsh -File demo/vm-terms-quiz.ps1 -Answers
+```
+
+```bash
+bash demo/vm-terms-quiz.sh --answers
+```
+
+___
+
 ## Project structure
 
 ```
