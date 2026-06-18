@@ -19,9 +19,10 @@ Write-Output ''
 . (Join-Path $RepoRoot 'shell' 'contain.ps1')
 
 $out = contain version 2>&1
-if ($LASTEXITCODE -ne 0 -or -not (($out -join "`n").Contains('contain'))) {
+$outText = $out -join "`n"
+if ($LASTEXITCODE -ne 0 -or -not $outText.Contains('contain') -or ($out | Where-Object { $_.ToString() -eq '0' })) {
     Write-Output '[FAIL] PowerShell lazy loader failed'
-    Write-Output ($out -join "`n")
+    Write-Output $outText
     exit 1
 }
 Write-Output '[PASS] PowerShell lazy loader'

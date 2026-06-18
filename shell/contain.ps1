@@ -27,7 +27,7 @@ function global:contain {
     }
 
     & pwsh -NoLogo -NoProfile -File $entrypoint @ContainArgs
-    return $LASTEXITCODE
+    return
 }
 
 function global:contain-root {

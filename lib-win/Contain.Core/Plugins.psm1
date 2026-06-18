@@ -132,8 +132,13 @@ function Dispatch-ObjectCommand {
         return
     }
 
-    $action = if ($ObjectArgs.Count -ge 1 -and $ObjectArgs[0]) { $ObjectArgs[0] } else { '' }
-    $rest = if ($ObjectArgs.Count -gt 1) { @($ObjectArgs[1..($ObjectArgs.Count - 1)]) } else { @() }
+    $objectArgsList = @()
+    if ($null -ne $ObjectArgs) {
+        $objectArgsList = @($ObjectArgs)
+    }
+
+    $action = if ($objectArgsList.Count -ge 1 -and $objectArgsList[0]) { $objectArgsList[0] } else { '' }
+    $rest = if ($objectArgsList.Count -gt 1) { @($objectArgsList[1..($objectArgsList.Count - 1)]) } else { @() }
 
     switch ($action) {
         ''       { Dispatch-DefaultObjectAction -Target $Target -RepoRoot $RepoRoot -Config $Config; return }
@@ -207,7 +212,12 @@ function Dispatch-ObjectEngineAction {
         [string[]]$Args = @()
     )
 
-    $engine = if ($Args.Count -ge 1 -and $Args[0]) { $Args[0] } else { '' }
+    $argList = @()
+    if ($null -ne $Args) {
+        $argList = @($Args)
+    }
+
+    $engine = if ($argList.Count -ge 1 -and $argList[0]) { $argList[0] } else { '' }
 
     if (-not $engine) {
         Write-Output "contain target engine"
