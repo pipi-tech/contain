@@ -9,6 +9,10 @@ The developer/debug grammar exists today. Object grammar is being added per
 runtime. The target/snap tree model defines how engine branches and snap leaves
 will be recorded before backend-connected movement is implemented.
 
+Windows supports the first object-form translations for `enter`, `status`,
+`start`, `stop`, `snap`, and safe `engine` planning. Backend-connected target
+movement still stops at the Phase 7 review boundary.
+
 ## User/object grammar
 
 Primary shape:

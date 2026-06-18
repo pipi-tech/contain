@@ -130,12 +130,30 @@ Test-Case "status $Distro exits 0" {
     Assert-ExitCode $r -Expected 0 -Contains 'mechanism: wsl'
 }
 
+Test-Case "object form $Distro status exits 0" {
+    $r = Invoke-Contain -CmdArgs @($Distro, 'status')
+    Assert-ExitCode $r -Expected 0 -Contains 'mechanism: wsl'
+}
+
 Write-Output ''
 Write-Output 'Tier 5: Non-interactive enter'
 
 Test-Case "enter $Distro uname -s exits 0" {
     $r = Invoke-Contain -CmdArgs @('enter', $Distro, 'uname', '-s')
     Assert-ExitCode $r -Expected 0 -Contains 'Linux'
+}
+
+Test-Case "object form $Distro enter uname -s exits 0" {
+    $r = Invoke-Contain -CmdArgs @($Distro, 'enter', 'uname', '-s')
+    Assert-ExitCode $r -Expected 0 -Contains 'Linux'
+}
+
+Write-Output ''
+Write-Output 'Tier 1: Object grammar metadata'
+
+Test-Case "object form $Distro engine wsl is planned" {
+    $r = Invoke-Contain -CmdArgs @($Distro, 'engine', 'wsl')
+    Assert-ExitCode $r -Expected 0 -Contains 'status: planned'
 }
 
 Write-Output ''
