@@ -99,12 +99,13 @@ Current writable data/state that the active environment uses.
 
 The active work layer while the user is inside the environment.
 
-## garbage layer
+## concept layer
 
-Prunable history, temporary exports, failed attempts, and discarded artifacts.
+Explored paths, rejected approaches, low-gain experiments, and preserved effort
+that should not be part of the active core state.
 
-Garbage must be visible and manageable because pruning is part of lifecycle
-health.
+Concept space is kept because remembering effort matters, but it should not
+pollute the active recipe, cold, hot, or cooking layers.
 
 ## lifecycle
 

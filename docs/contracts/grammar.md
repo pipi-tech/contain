@@ -60,7 +60,7 @@ contain red.beam level 2
 | engine | set or inspect the target engine | backend selection |
 | level | set or inspect containment level intent | backend selection |
 | recipe | inspect or edit the recipe layer | metadata |
-| prune | clean garbage layer | artifact cleanup |
+| prune | clean concept layer or artifact space | artifact cleanup |
 | list | list related nodes/history | enumerate targets |
 
 ## Developer/debug grammar
@@ -94,6 +94,19 @@ contain engine <engine> status <target>
 
 This shape is planned. It separates backend diagnostics from user target
 selection.
+
+Category list shape:
+
+```text
+contain list
+contain list target
+contain list engine
+contain list snap
+contain list plugin
+contain list targetSession
+```
+
+Default `contain list` means `contain list target`.
 
 ## Parser rule
 

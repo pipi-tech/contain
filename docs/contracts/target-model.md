@@ -27,7 +27,7 @@ target
 | engine branch | Backend-specific realization of the same target. |
 | history node | A version/time point inside an engine branch. |
 | snap leaf | A concrete artifact, export, diff, or recorded state. |
-| layer | Recipe, cold, hot, cooking, or garbage data partition. |
+| layer | Recipe, cold, hot, cooking, or concept data partition. |
 
 ## Data portability rule
 
@@ -60,7 +60,7 @@ This is the intended model shape. Runtime wiring comes after this contract.
     "cold": "targets/red.beam/cold",
     "hot": "targets/red.beam/hot",
     "cooking": "targets/red.beam/cooking",
-    "garbage": "targets/red.beam/garbage"
+    "concept": "targets/red.beam/concept"
   },
   "branches": {
     "wsl": {
@@ -87,7 +87,7 @@ data/targets/<target>/recipe/
 data/targets/<target>/cold/
 data/targets/<target>/hot/
 data/targets/<target>/cooking/
-data/targets/<target>/garbage/
+data/targets/<target>/concept/
 data/targets/<target>/branches/<engine>/nodes/<node>/
 data/targets/<target>/branches/<engine>/leaves/<leaf>/
 ```

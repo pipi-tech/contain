@@ -13,7 +13,7 @@
     "cold": "targets/red.beam/cold",
     "hot": "targets/red.beam/hot",
     "cooking": "targets/red.beam/cooking",
-    "garbage": "targets/red.beam/garbage"
+    "concept": "targets/red.beam/concept"
   },
   "branches": {
     "wsl": {
