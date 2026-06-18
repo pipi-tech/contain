@@ -60,6 +60,12 @@ Examples:
 ```text
 contain list
 contain list engine
+contain list engine verbose
+contain list engine --verbose
 contain list snap
 contain list plugin
 ```
+
+`verbose` expands category output for developer/audit work. `--verbose` is also
+accepted where the shell passes it cleanly. For engine lists, verbose mode shows
+missing and planned adapters plus command capability columns.

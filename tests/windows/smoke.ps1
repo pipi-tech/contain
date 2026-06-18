@@ -117,6 +117,11 @@ Test-Case 'list engine exits 0 and shows Windows engines' {
     Assert-ExitCode $r -Expected 0 -Contains 'wsl'
 }
 
+Test-Case 'list engine verbose exits 0 and shows capability matrix' {
+    $r = Invoke-Contain -CmdArgs @('list', 'engine', 'verbose')
+    Assert-ExitCode $r -Expected 0 -Contains 'docker'
+}
+
 Test-Case 'list snap exits 0 and shows snap category' {
     $r = Invoke-Contain -CmdArgs @('list', 'snap')
     Assert-ExitCode $r -Expected 0 -Contains 'contain list snap'

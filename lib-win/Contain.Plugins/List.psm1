@@ -61,31 +61,64 @@ function Invoke-ContainListTargets {
 function Invoke-ContainListEngines {
     param(
         [string]$RepoRoot,
-        [hashtable]$Config
+        [hashtable]$Config,
+        [string[]]$ListArgs = @()
     )
 
     Import-ContainListBackends -RepoRoot $RepoRoot
 
+    $argList = @()
+    if ($null -ne $ListArgs) {
+        $argList = @($ListArgs)
+    }
+    $verbose = $argList -contains 'verbose' -or $argList -contains '--verbose' -or $argList -contains '-v'
+
     $activeBackend = Get-ActiveBackend -Config $Config
     $rows = @(
-        @{ Name = 'wsl';    Probe = (Test-WslAvailable);    Caps = 'check,list,status,start,stop,enter,snap' },
-        @{ Name = 'docker'; Probe = (Test-DockerAvailable); Caps = 'check' },
-        @{ Name = 'hyperv'; Probe = (Test-HyperVAvailable); Caps = 'check' }
+        @{
+            Name = 'wsl'; OS = 'windows'; Level = '2'; Probe = (Test-WslAvailable)
+            Check = 'yes'; List = 'yes'; StatusCapability = 'yes'; Start = 'yes'; Stop = 'yes'; Enter = 'yes'; Snap = 'partial'
+        },
+        @{
+            Name = 'docker'; OS = 'windows'; Level = '2'; Probe = (Test-DockerAvailable)
+            Check = 'detect'; List = 'planned'; StatusCapability = 'planned'; Start = 'planned'; Stop = 'planned'; Enter = 'planned'; Snap = 'planned'
+        },
+        @{
+            Name = 'hyperv'; OS = 'windows'; Level = '3'; Probe = (Test-HyperVAvailable)
+            Check = 'detect'; List = 'planned'; StatusCapability = 'planned'; Start = 'planned'; Stop = 'planned'; Enter = 'planned'; Snap = 'planned'
+        }
     )
 
     Write-Output 'contain list engine'
     Write-Output ''
-    Write-Output ("  {0,-8} {1,-8} {2,-10} {3,-8} {4}" -f 'engine', 'os', 'status', 'active', 'capabilities')
-    Write-Output ("  {0,-8} {1,-8} {2,-10} {3,-8} {4}" -f ('-' * 8), ('-' * 8), ('-' * 10), ('-' * 8), ('-' * 32))
+
+    if ($verbose) {
+        Write-Output ("  {0,-8} {1,-8} {2,-5} {3,-10} {4,-6} {5,-8} {6,-8} {7,-8} {8,-8} {9,-8} {10}" -f 'engine', 'os', 'level', 'status', 'check', 'list', 'status', 'start', 'stop', 'enter', 'snap')
+        Write-Output ("  {0,-8} {1,-8} {2,-5} {3,-10} {4,-6} {5,-8} {6,-8} {7,-8} {8,-8} {9,-8} {10}" -f ('-' * 8), ('-' * 8), ('-' * 5), ('-' * 10), ('-' * 6), ('-' * 8), ('-' * 8), ('-' * 8), ('-' * 8), ('-' * 8), ('-' * 8))
+    } else {
+        Write-Output ("  {0,-8} {1,-8} {2,-5} {3,-10} {4,-8} {5}" -f 'engine', 'os', 'level', 'status', 'active', 'capabilities')
+        Write-Output ("  {0,-8} {1,-8} {2,-5} {3,-10} {4,-8} {5}" -f ('-' * 8), ('-' * 8), ('-' * 5), ('-' * 10), ('-' * 8), ('-' * 32))
+    }
 
     foreach ($row in $rows) {
         $probe = $row.Probe
         $status = if ($probe.Available) { 'available' } else { 'missing' }
         $active = if ($activeBackend -eq $row.Name) { 'yes' } else { 'no' }
-        Write-Output ("  {0,-8} {1,-8} {2,-10} {3,-8} {4}" -f $row.Name, 'windows', $status, $active, $row.Caps)
-        if (-not $probe.Available -and $probe.Detail) {
+
+        if ($verbose) {
+            Write-Output ("  {0,-8} {1,-8} {2,-5} {3,-10} {4,-6} {5,-8} {6,-8} {7,-8} {8,-8} {9,-8} {10}" -f $row.Name, $row.OS, $row.Level, $status, $row.Check, $row.List, $row.StatusCapability, $row.Start, $row.Stop, $row.Enter, $row.Snap)
+        } elseif ($probe.Available) {
+            Write-Output ("  {0,-8} {1,-8} {2,-5} {3,-10} {4,-8} {5}" -f $row.Name, $row.OS, $row.Level, $status, $active, 'check,list,status,start,stop,enter,snap')
+        }
+
+        if ($verbose -and -not $probe.Available -and $probe.Detail) {
             Write-Output ("    detail: {0}" -f $probe.Detail)
         }
+    }
+
+    if (-not $verbose -and -not ($rows | Where-Object { $_.Probe.Available })) {
+        Write-Output '  no available engines found'
+        Write-Output "  Run 'contain list engine verbose' to show planned adapters."
     }
 
     Write-Output ''
@@ -184,12 +217,13 @@ function Invoke-ContainList {
     }
 
     $category = if ($argsList.Count -ge 1 -and $argsList[0]) { $argsList[0] } else { 'target' }
+    $rest = if ($argsList.Count -gt 1) { @($argsList[1..($argsList.Count - 1)]) } else { @() }
 
     switch ($category) {
         'target'        { return Invoke-ContainListTargets -RepoRoot $RepoRoot -Config $Config }
         'targets'       { return Invoke-ContainListTargets -RepoRoot $RepoRoot -Config $Config }
-        'engine'        { return Invoke-ContainListEngines -RepoRoot $RepoRoot -Config $Config }
-        'engines'       { return Invoke-ContainListEngines -RepoRoot $RepoRoot -Config $Config }
+        'engine'        { return Invoke-ContainListEngines -RepoRoot $RepoRoot -Config $Config -ListArgs $rest }
+        'engines'       { return Invoke-ContainListEngines -RepoRoot $RepoRoot -Config $Config -ListArgs $rest }
         'snap'          { return Invoke-ContainListSnaps -RepoRoot $RepoRoot }
         'snaps'         { return Invoke-ContainListSnaps -RepoRoot $RepoRoot }
         'plugin'        { return Invoke-ContainListPluginsCategory }

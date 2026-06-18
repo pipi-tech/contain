@@ -136,7 +136,10 @@ List categories:
 ```text
 contain list                 List active backend targets
 contain list target          List active backend targets
-contain list engine          List backend adapters
+contain list engine          List available backend adapters
+contain list engine verbose
+contain list engine --verbose
+                             List full adapter capability matrix
 contain list snap            List known snap artifacts
 contain list plugin          List loaded plugins
 contain list targetSession   List runtime target sessions

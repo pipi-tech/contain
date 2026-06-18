@@ -40,6 +40,16 @@ case "$out" in
         ;;
 esac
 
+out="$(contain list engine verbose)"
+case "$out" in
+    *snap*) echo "[PASS] POSIX list engine verbose" ;;
+    *)
+        echo "[FAIL] POSIX list engine verbose"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
 out="$(contain list plugin)"
 case "$out" in
     *check*) echo "[PASS] POSIX list plugin" ;;

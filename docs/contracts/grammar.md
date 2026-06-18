@@ -105,6 +105,8 @@ Category list shape:
 contain list
 contain list target
 contain list engine
+contain list engine verbose
+contain list engine --verbose
 contain list snap
 contain list plugin
 contain list targetSession
@@ -113,6 +115,9 @@ contain list list
 
 Default `contain list` means `contain list target`.
 `contain list list` lists the list categories themselves.
+Default `contain list engine` is user-facing and only lists available engines.
+`contain list engine verbose` is the portable developer/audit capability matrix.
+`contain list engine --verbose` is an alias where the shell passes it cleanly.
 
 ## Parser rule
 

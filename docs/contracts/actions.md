@@ -37,6 +37,8 @@ This keeps the default safe while making it easy to return to work.
 ```text
 contain list target
 contain list engine
+contain list engine verbose
+contain list engine --verbose
 contain list snap
 contain list plugin
 contain list targetSession
@@ -53,3 +55,9 @@ means:
 ```text
 contain list target
 ```
+
+`contain list engine` is breadth-first discovery and should stay safe for end
+users. It lists available engines by default. `contain list engine verbose`
+is the portable developer/audit view with missing and planned adapters.
+`contain list engine --verbose` is also accepted where the shell passes it
+cleanly.

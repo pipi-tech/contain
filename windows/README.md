@@ -93,7 +93,10 @@ List categories:
 ```text
 contain list                 Same as contain list target
 contain list target          Active backend workloads
-contain list engine          Backend adapters and availability
+contain list engine          Available backend adapters
+contain list engine verbose
+contain list engine --verbose
+                             Full adapter capability matrix
 contain list snap            Snapshot/export artifacts
 contain list plugin          Loaded command plugins
 contain list targetSession   Runtime target session records

@@ -123,12 +123,23 @@ Supported category names:
 ```text
 contain list                 same as contain list target
 contain list target          backend workloads
-contain list engine          backend adapters and availability
+contain list engine          available backend adapters
+contain list engine verbose
+contain list engine --verbose
+                            backend adapter capability matrix, including missing/planned adapters
 contain list snap            recorded snapshot artifacts
 contain list plugin          loaded contain command plugins
 contain list targetSession   runtime session records
 contain list list            available list categories
 ```
+
+`contain list engine` is breadth-first discovery. It should show engines that
+exist on the host. `contain list engine verbose` is the portable developer/audit
+view and may show adapters that are missing, detection-only, or planned.
+`contain list engine --verbose` is also accepted where the shell passes it
+through cleanly.
+
+Depth-first target discovery happens after engine selection or user consent.
 
 ### contain status <target>
 

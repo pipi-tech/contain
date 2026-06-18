@@ -11,7 +11,7 @@ contain_list_run() {
             contain_list_targets "$@"
             ;;
         engine|engines)
-            contain_list_engines
+            contain_list_engines "$@"
             ;;
         snap|snaps)
             contain_list_snaps
@@ -66,25 +66,48 @@ LIST
 
 contain_list_engines() {
     local default_backend="${CONTAIN_DEFAULT_BACKEND:-proxmox}"
+    local verbose="false"
+
+    case "${1:-}" in
+        verbose|--verbose|-v)
+            verbose="true"
+            ;;
+    esac
 
     echo "contain list engine"
     echo
-    printf "  %-14s %-8s %-10s %-8s %s\n" "engine" "os" "status" "active" "file"
-    printf "  %-14s %-8s %-10s %-8s %s\n" "--------------" "--------" "----------" "--------" "--------------------------------"
+
+    if [ "$verbose" = "true" ]; then
+        printf "  %-14s %-8s %-5s %-10s %-6s %-8s %-8s %-8s %-8s %-8s %s\n" "engine" "os" "level" "status" "check" "list" "status" "start" "stop" "enter" "snap"
+        printf "  %-14s %-8s %-5s %-10s %-6s %-8s %-8s %-8s %-8s %-8s %s\n" "--------------" "--------" "-----" "----------" "------" "--------" "--------" "--------" "--------" "--------" "--------"
+    else
+        printf "  %-14s %-8s %-5s %-10s %-8s %s\n" "engine" "os" "level" "status" "active" "file"
+        printf "  %-14s %-8s %-5s %-10s %-8s %s\n" "--------------" "--------" "-----" "----------" "--------" "--------------------------------"
+    fi
 
     local engine_file
     while IFS= read -r engine_file; do
         local engine_name
         local active="no"
         local status="planned"
+        local level="2"
 
         engine_name="$(basename "$engine_file" .sh)"
         [ "$engine_name" = "$default_backend" ] && active="yes"
         if grep -q "contain_${engine_name}_list" "$engine_file"; then
             status="wired"
         fi
+        case "$engine_name" in
+            proxmox|virsh|firecracker) level="3" ;;
+            wasm) level="1" ;;
+            windows) level="2" ;;
+        esac
 
-        printf "  %-14s %-8s %-10s %-8s %s\n" "$engine_name" "posix" "$status" "$active" "${engine_file#$CONTAIN_ROOT/}"
+        if [ "$verbose" = "true" ]; then
+            printf "  %-14s %-8s %-5s %-10s %-6s %-8s %-8s %-8s %-8s %-8s %s\n" "$engine_name" "posix" "$level" "$status" "yes" "$status" "$status" "$status" "$status" "$status" "partial"
+        elif [ "$status" = "wired" ]; then
+            printf "  %-14s %-8s %-5s %-10s %-8s %s\n" "$engine_name" "posix" "$level" "$status" "$active" "${engine_file#$CONTAIN_ROOT/}"
+        fi
     done < <(find "$CONTAIN_ROOT/lib/plugins/engine" -maxdepth 1 -name "*.sh" -type f | sort)
 
     echo
