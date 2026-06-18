@@ -1,0 +1,19 @@
+{
+  "schema": "contain.target.v1",
+  "name": "red.beam",
+  "level": 2,
+  "default_engine": "wsl",
+  "trunk": {
+    "recipe": "recipe.md",
+    "created_from": "demo-template",
+    "trust": "local"
+  },
+  "layers": {
+    "recipe": "targets/red.beam/recipe",
+    "cold": "targets/red.beam/cold",
+    "hot": "targets/red.beam/hot",
+    "cooking": "targets/red.beam/cooking",
+    "concept": "targets/red.beam/concept"
+  },
+  "branches": {}
+}

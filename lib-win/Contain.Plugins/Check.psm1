@@ -44,7 +44,13 @@ function Invoke-ContainCheck {
 
     # data dirs
     $dataRoot = Join-Path $RepoRoot 'data'
-    $dataDirs = @('events/streams','timing/operation','timing/architectural','registry/commands','registry/plugins')
+    $dataDirs = @(
+        'events/streams',
+        'timing/operation',
+        'timing/architectural',
+        'registry/windows/commands',
+        'registry/windows/plugins'
+    )
     $missingData = $dataDirs | Where-Object { -not (Test-Path (Join-Path $dataRoot ($_ -replace '/', [System.IO.Path]::DirectorySeparatorChar))) }
     if ($missingData) {
         Write-Output ("  {0,-14} {1}" -f 'data:', "MISSING: $($missingData -join ', ')")

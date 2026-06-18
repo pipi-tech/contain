@@ -23,7 +23,7 @@ Next:
 5. Phase 5B: Windows PATH/install command experience.
 6. Phase 5C: Windows object-first parser.
 7. Phase 5D: Linux object-first parser.
-8. Phase 6: Add target/snap registry model.
+8. Phase 6: Add target/snap tree model.
 9. Phase 7: Stop for review before backend-connected target movement.
 
 Update this list when the plan changes. Keep each phase independently
@@ -36,8 +36,16 @@ commands.md                    Command grammar and required behavior.
 common-rules.md                Numbered rules for output, exit codes, and diagnostics.
 grammar.md                     User and developer command grammar.
 lexicon.md                     End-user vocabulary for targets, snaps, layers, and engines.
+notation.md                    Meaning of `<value>`, `[value]`, `{a|b}`, and `...`.
+type-of-target.md              Target categories and examples.
+actions.md                     User and developer actions.
+arguments.md                   Required, optional, remaining, and category arguments.
+command-forms.md               User/object, developer/debug, and category forms.
+install-trust-model.md         Lazy loader, PATH launcher, and launcher candidate model.
 backend-capability-matrix.md   Backend support matrix, grouped by capability.
 backend-audit.md               Backend audit checklist and findings format.
 smoke-tiers.md                 Test tiers for backend-free and real-backend smoke.
+target-model.md                Target/snap tree model and portability rule.
+examples/                      Example target manifests.
 ../worktrees.md                Worktree layout for parallel runtime work.
 ```

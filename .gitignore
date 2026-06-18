@@ -11,6 +11,7 @@ data/registry/linux/plugins/*.tsv
 data/registry/windows/commands/*.tsv
 data/registry/windows/plugins/*.tsv
 data/registry/*.json
+data/targets/
 
 # Local config overrides — put real IPs, SSH hosts, and keys here, never commit
 config/local/

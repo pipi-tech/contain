@@ -76,6 +76,20 @@ pwsh -File tests/windows/smoke.ps1
 pwsh -File tests/windows/smoke-wsl.ps1
 ```
 
+Low-trust lazy loader:
+
+```powershell
+. .\shell\contain.ps1
+contain check
+```
+
+Git Bash, Linux, macOS, or Termux:
+
+```sh
+. ./shell/contain.sh
+contain check
+```
+
 ___
 
 ## Config

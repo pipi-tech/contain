@@ -29,6 +29,9 @@ client-audit
 A target can be backed by WSL, Docker, Podman, Proxmox, virsh, Hyper-V, or a
 future transport backend.
 
+A target owns the tree identity. Backends own engine-specific branches under
+that tree.
+
 ## snap
 
 A named environment node. A snap is not only a snapshot file. It is the user
@@ -39,6 +42,9 @@ layer state.
 contain red.beam snap
 contain list
 ```
+
+In the tree model, a snap is a leaf or recorded state under an engine branch.
+The target name remains stable while snap leaves accumulate over time.
 
 ## engine
 
@@ -93,12 +99,13 @@ Current writable data/state that the active environment uses.
 
 The active work layer while the user is inside the environment.
 
-## garbage layer
+## concept layer
 
-Prunable history, temporary exports, failed attempts, and discarded artifacts.
+Explored paths, rejected approaches, low-gain experiments, and preserved effort
+that should not be part of the active core state.
 
-Garbage must be visible and manageable because pruning is part of lifecycle
-health.
+Concept space is kept because remembering effort matters, but it should not
+pollute the active recipe, cold, hot, or cooking layers.
 
 ## lifecycle
 
