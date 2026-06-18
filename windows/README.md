@@ -78,7 +78,7 @@ help                   Print usage
 version                Print version
 plugins                List registered commands and plugins
 check                  Verify runtime readiness (backends, tools, data dirs)
-list                   List workloads for active backend
+list [category]        List targets, engines, snaps, plugins, or sessions
 status  <target>       Show status for a workload
 start   <target>       Start a workload
 stop    <target>       Stop a workload
@@ -86,6 +86,18 @@ enter   <target>       Open interactive shell into a workload
 snap    <target> [name]  Create snapshot/export
 events  [group] [limit]  Show event stream
 timing  [group] [limit]  Show timing stream
+```
+
+List categories:
+
+```text
+contain list                 Same as contain list target
+contain list target          Active backend workloads
+contain list engine          Backend adapters and availability
+contain list snap            Snapshot/export artifacts
+contain list plugin          Loaded command plugins
+contain list targetSession   Runtime target session records
+contain list list            Available list categories
 ```
 
 The current runtime supports developer/debug command form and the first

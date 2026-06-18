@@ -108,9 +108,11 @@ contain list engine
 contain list snap
 contain list plugin
 contain list targetSession
+contain list list
 ```
 
 Default `contain list` means `contain list target`.
+`contain list list` lists the list categories themselves.
 
 ## Parser rule
 

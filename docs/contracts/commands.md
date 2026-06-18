@@ -104,17 +104,30 @@ failure:
   optional backend probe failures are reported, not thrown
 ```
 
-### contain list
+### contain list [category]
 
 ```text
-requires backend capability: list targets
+default category: target
 requires target: no
 success:
-  print targets for the active backend
+  print the requested category list
   exit 0
 failure:
-  active backend unavailable exits 1
-  active backend has no list capability exits 1
+  unknown category exits 1
+  target category with active backend unavailable exits 1
+  target category with active backend lacking list capability exits 1
+```
+
+Supported category names:
+
+```text
+contain list                 same as contain list target
+contain list target          backend workloads
+contain list engine          backend adapters and availability
+contain list snap            recorded snapshot artifacts
+contain list plugin          loaded contain command plugins
+contain list targetSession   runtime session records
+contain list list            available list categories
 ```
 
 ### contain status <target>

@@ -20,5 +20,55 @@ case "$out" in
         ;;
 esac
 
+out="$(contain list list)"
+case "$out" in
+    *targetSession*) echo "[PASS] POSIX list categories" ;;
+    *)
+        echo "[FAIL] POSIX list categories"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
+out="$(contain list engine)"
+case "$out" in
+    *"contain list engine"*) echo "[PASS] POSIX list engine" ;;
+    *)
+        echo "[FAIL] POSIX list engine"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
+out="$(contain list plugin)"
+case "$out" in
+    *check*) echo "[PASS] POSIX list plugin" ;;
+    *)
+        echo "[FAIL] POSIX list plugin"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
+out="$(contain list snap)"
+case "$out" in
+    *"contain list snap"*) echo "[PASS] POSIX list snap" ;;
+    *)
+        echo "[FAIL] POSIX list snap"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
+out="$(contain list targetSession)"
+case "$out" in
+    *"contain list targetSession"*) echo "[PASS] POSIX list targetSession" ;;
+    *)
+        echo "[FAIL] POSIX list targetSession"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
 echo
 echo "PASS"

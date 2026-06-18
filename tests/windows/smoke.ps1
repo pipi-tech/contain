@@ -107,6 +107,31 @@ Test-Case 'plugins exits 0 and lists commands' {
     Assert-ExitCode $r -Expected 0 -Contains 'contain plugins'
 }
 
+Test-Case 'list list exits 0 and shows list categories' {
+    $r = Invoke-Contain -CmdArgs @('list', 'list')
+    Assert-ExitCode $r -Expected 0 -Contains 'targetSession'
+}
+
+Test-Case 'list engine exits 0 and shows Windows engines' {
+    $r = Invoke-Contain -CmdArgs @('list', 'engine')
+    Assert-ExitCode $r -Expected 0 -Contains 'wsl'
+}
+
+Test-Case 'list snap exits 0 and shows snap category' {
+    $r = Invoke-Contain -CmdArgs @('list', 'snap')
+    Assert-ExitCode $r -Expected 0 -Contains 'contain list snap'
+}
+
+Test-Case 'list plugin exits 0 and shows plugins' {
+    $r = Invoke-Contain -CmdArgs @('list', 'plugin')
+    Assert-ExitCode $r -Expected 0 -Contains 'check'
+}
+
+Test-Case 'list targetSession exits 0 and shows session category' {
+    $r = Invoke-Contain -CmdArgs @('list', 'targetSession')
+    Assert-ExitCode $r -Expected 0 -Contains 'contain list targetSession'
+}
+
 Test-Case 'contain.cmd works when bin is on PATH' {
     $oldPath = $env:PATH
     try {
@@ -143,6 +168,11 @@ Write-Output "Tier 0: Error handling"
 Test-Case 'unknown command exits 1' {
     $r = Invoke-Contain -CmdArgs @('definitely-not-a-command')
     Assert-ExitCode $r -Expected 1
+}
+
+Test-Case 'unknown list category exits 1' {
+    $r = Invoke-Contain -CmdArgs @('list', 'definitely-not-a-category')
+    Assert-ExitCode $r -Expected 1 -Contains 'unknown list category'
 }
 
 Test-Case 'status without target exits 1' {

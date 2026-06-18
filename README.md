@@ -65,6 +65,13 @@ ln -s ~/tools/contain/bin/contain ~/.local/bin/contain
 contain check
 ```
 
+Low-trust shell loader without changing PATH:
+
+```bash
+. ~/tools/contain/shell/contain.sh
+contain check
+```
+
 ___
 
 ## Windows quick start
@@ -112,7 +119,7 @@ Local overrides belong under `config/local/` and are gitignored.
 ## Commands
 
 ```
-contain list                  List all VMs and containers
+contain list [category]       List targets, engines, snaps, plugins, or sessions
 contain start  <target>       Start a VM or container
 contain stop   <target>       Stop a VM or container
 contain status <target>       Show status
@@ -122,6 +129,18 @@ contain check                 Verify toolchain + config
 contain plugins               Show registered plugins
 contain events [group]        Show event log
 contain timing [group]        Show timing log
+```
+
+List categories:
+
+```text
+contain list                 List active backend targets
+contain list target          List active backend targets
+contain list engine          List backend adapters
+contain list snap            List known snap artifacts
+contain list plugin          List loaded plugins
+contain list targetSession   List runtime target sessions
+contain list list            List available list categories
 ```
 
 `<target>` is a named environment or backend-native target. The target registry
