@@ -1,16 +1,21 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    contain Windows bootstrapper — sets up prerequisites and validates the environment.
-.DESCRIPTION
-    Run this script once from the repository root to verify your environment,
-    create the local config override template, and initialise runtime data dirs.
+    Verify contain and configure shell or PATH access on Windows.
 .EXAMPLE
     pwsh -File windows/install.ps1
+.EXAMPLE
+    pwsh -File windows/install.ps1 -Mode Shell -DryRun
+.EXAMPLE
+    pwsh -File windows/install.ps1 -Mode Path -Yes
 #>
 
 [CmdletBinding()]
 param(
+    [ValidateSet('Prompt', 'Shell', 'Path')]
+    [string]$Mode = 'Prompt',
+    [switch]$Yes,
+    [switch]$DryRun,
     [switch]$AddToUserPath
 )
 
@@ -18,24 +23,128 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$BinDir   = Join-Path $RepoRoot 'bin'
+$BinDir = Join-Path $RepoRoot 'bin'
+$LoaderPath = Join-Path $RepoRoot 'shell' 'contain.ps1'
+$script:ContainSetupApplied = $false
 
-Write-Output "contain Windows install/verify"
+if ($AddToUserPath) {
+    $Mode = 'Path'
+    $Yes = $true
+}
+
+function Confirm-ContainSetup {
+    param([string]$SelectedMode)
+
+    if ($DryRun -or $Yes) {
+        return $true
+    }
+
+    $answer = Read-Host "Apply this $($SelectedMode.ToLowerInvariant()) setup? [y/N]"
+    return $answer -match '^(?i:y|yes)$'
+}
+
+function Get-ContainProfilePath {
+    if ($env:CONTAIN_PROFILE_PATH) {
+        return $env:CONTAIN_PROFILE_PATH
+    }
+
+    return $PROFILE.CurrentUserAllHosts
+}
+
+function Add-ContainProfileLine {
+    param(
+        [string]$ProfilePath,
+        [string]$Line
+    )
+
+    if ((Test-Path -LiteralPath $ProfilePath) -and
+        ((Get-Content -LiteralPath $ProfilePath) -contains $Line)) {
+        Write-Output "[ok]   profile already contains: $Line"
+        return
+    }
+
+    if ($DryRun) {
+        Write-Output "[plan] append to $ProfilePath"
+        Write-Output "       $Line"
+        return
+    }
+
+    $profileDir = Split-Path -Parent $ProfilePath
+    if (-not (Test-Path -LiteralPath $profileDir)) {
+        New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+    }
+
+    Add-Content -LiteralPath $ProfilePath -Value @('', $Line)
+    Write-Output "[ok]   updated $ProfilePath"
+}
+
+function Invoke-ContainShellSetup {
+    $profilePath = Get-ContainProfilePath
+    $escapedLoader = $LoaderPath.Replace("'", "''")
+    $loaderLine = ". '$escapedLoader'"
+
+    Write-Output 'Shell setup plan:'
+    Write-Output "  profile: $profilePath"
+    Write-Output "  loader:  $LoaderPath"
+    Write-Output "  undo:    remove the contain loader line from $profilePath"
+    Write-Output ''
+
+    if (-not (Confirm-ContainSetup -SelectedMode 'Shell')) {
+        Write-Output 'contain setup cancelled.'
+        return
+    }
+
+    Add-ContainProfileLine -ProfilePath $profilePath -Line $loaderLine
+    $script:ContainSetupApplied = $true
+}
+
+function Invoke-ContainPathSetup {
+    Write-Output 'PATH setup plan:'
+    Write-Output "  directory: $BinDir"
+    Write-Output '  scope:     current Windows user'
+    Write-Output '  undo:      remove this directory from the user PATH'
+    Write-Output ''
+
+    if (-not (Confirm-ContainSetup -SelectedMode 'Path')) {
+        Write-Output 'contain setup cancelled.'
+        return
+    }
+
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $pathParts = if ($userPath) { @($userPath -split ';' | Where-Object { $_ }) } else { @() }
+    $binOnPath = $false
+
+    foreach ($part in $pathParts) {
+        if ([string]::Equals($part.TrimEnd('\'), $BinDir.TrimEnd('\'), [System.StringComparison]::OrdinalIgnoreCase)) {
+            $binOnPath = $true
+            break
+        }
+    }
+
+    if ($binOnPath) {
+        Write-Output '[ok]   bin directory already on user PATH'
+    } elseif ($DryRun) {
+        Write-Output "[plan] add to user PATH: $BinDir"
+    } else {
+        $newPath = if ($userPath) { "$userPath;$BinDir" } else { $BinDir }
+        [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+        Write-Output '[ok]   added bin directory to user PATH'
+    }
+
+    $script:ContainSetupApplied = $true
+}
+
+Write-Output 'contain Windows install/verify'
 Write-Output "  repo: $RepoRoot"
 Write-Output ''
 
-# ── PowerShell version check ─────────────────────────────────────────────
 $psv = $PSVersionTable.PSVersion
-if ($psv.Major -lt 7) {
-    Write-Output "[FAIL] PowerShell 7+ required. Current: $($psv.ToString())"
-    Write-Output "       Download from: https://github.com/PowerShell/PowerShell/releases"
-    exit 1
-}
 Write-Output "[ok]   PowerShell $($psv.ToString())"
 
-# ── Core file check ──────────────────────────────────────────────────────
 $required = @(
     'bin/contain.ps1',
+    'bin/contain.cmd',
+    'shell/contain.ps1',
     'config/defaults/contain.windows.psd1',
     'lib-win/Contain.Core/Loader.psm1',
     'lib-win/Contain.Core/Events.psm1',
@@ -49,7 +158,7 @@ $required = @(
 $missing = $false
 foreach ($rel in $required) {
     $full = Join-Path $RepoRoot $rel
-    if (Test-Path $full) {
+    if (Test-Path -LiteralPath $full) {
         Write-Output "[ok]   $rel"
     } else {
         Write-Output "[MISS] $rel"
@@ -58,104 +167,65 @@ foreach ($rel in $required) {
 }
 
 if ($missing) {
-    Write-Output ''
-    Write-Output "[FAIL] Some required files are missing. Re-run the build or check the repo."
+    Write-Output '[FAIL] Some required files are missing.'
     exit 1
 }
 
-# ── Local config template ────────────────────────────────────────────────
-$localDir  = Join-Path $RepoRoot 'config' 'local'
+$localDir = Join-Path $RepoRoot 'config' 'local'
 $localFile = Join-Path $localDir 'contain.windows.local.psd1'
-
-if (-not (Test-Path $localDir)) {
-    New-Item -ItemType Directory -Path $localDir -Force | Out-Null
-}
-
-if (-not (Test-Path $localFile)) {
-    $template = @"
-# contain Windows local config override
-# This file is gitignored. Edit freely.
-# Keys here override config/defaults/contain.windows.psd1
-
-@{
-    # WindowsMechanism = 'wsl'   # force a specific backend: wsl, docker, hyperv, auto
-    # LogLevel = 'debug'
-
-    Wsl = @{
-        # DefaultDistro = 'Ubuntu'
-        # TimeoutSeconds = 30
+if (-not $DryRun) {
+    if (-not (Test-Path -LiteralPath $localDir)) {
+        New-Item -ItemType Directory -Path $localDir -Force | Out-Null
     }
+
+    if (-not (Test-Path -LiteralPath $localFile)) {
+        $template = @"
+# contain Windows local config override
+@{
+    Wsl = @{}
 }
 "@
-    [System.IO.File]::WriteAllText($localFile, $template, [System.Text.Encoding]::UTF8)
-    Write-Output "[ok]   created config/local/contain.windows.local.psd1 (edit for your settings)"
+        [System.IO.File]::WriteAllText($localFile, $template, [System.Text.Encoding]::UTF8)
+        Write-Output '[ok]   created config/local/contain.windows.local.psd1'
+    } else {
+        Write-Output '[ok]   config/local/contain.windows.local.psd1 already exists'
+    }
 } else {
-    Write-Output "[ok]   config/local/contain.windows.local.psd1 already exists"
+    Write-Output '[plan] verify/create config/local/contain.windows.local.psd1'
 }
 
-# ── Data directories ─────────────────────────────────────────────────────
-$dataDirs = @(
-    'data/events/streams',
-    'data/timing/operation',
-    'data/timing/architectural',
-    'data/timing/workers',
-    'data/timing/summaries',
-    'data/registry/windows/commands',
-    'data/registry/windows/plugins',
-    'data/snaps/wsl'
-)
-
-foreach ($rel in $dataDirs) {
-    $full = Join-Path $RepoRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path $full)) {
-        New-Item -ItemType Directory -Path $full -Force | Out-Null
-        Write-Output "[ok]   created $rel"
+if ($Mode -eq 'Prompt') {
+    Write-Output ''
+    Write-Output 'Persistence model:'
+    Write-Output '  1) shell  Add one inspectable lazy-loader line to your PowerShell profile.'
+    Write-Output '  2) path   Add the contain bin directory to your user PATH.'
+    Write-Output '  q) cancel'
+    $choice = Read-Host 'Select [1/2/q]'
+    switch ($choice) {
+        { $_ -in @('1', 'shell') } { $Mode = 'Shell'; break }
+        { $_ -in @('2', 'path') } { $Mode = 'Path'; break }
+        default {
+            Write-Output 'contain setup cancelled.'
+            exit 0
+        }
     }
 }
 
-# ── PATH integration ─────────────────────────────────────────────────────
-Write-Output ''
-Write-Output 'PATH integration:'
-
-$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-$pathParts = @()
-if ($userPath) {
-    $pathParts = $userPath -split ';' | Where-Object { $_ }
+switch ($Mode) {
+    'Shell' { Invoke-ContainShellSetup }
+    'Path' { Invoke-ContainPathSetup }
 }
 
-$binOnPath = $false
-foreach ($part in $pathParts) {
-    if ([string]::Equals($part.TrimEnd('\'), $BinDir.TrimEnd('\'), [System.StringComparison]::OrdinalIgnoreCase)) {
-        $binOnPath = $true
-        break
-    }
-}
-
-if ($binOnPath) {
-    Write-Output "[ok]   bin directory already on user PATH"
-} elseif ($AddToUserPath) {
-    $newPath = if ($userPath) { "$userPath;$BinDir" } else { $BinDir }
-    [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
-    Write-Output "[ok]   added bin directory to user PATH"
-    Write-Output "       restart your shell, then run: contain.cmd help"
-} else {
-    Write-Output "[skip] bin directory is not on user PATH"
-    Write-Output "       add it with: pwsh -File windows/install.ps1 -AddToUserPath"
-}
-
-# ── Smoke test ───────────────────────────────────────────────────────────
-Write-Output ''
-Write-Output "Running smoke test..."
-$out = & pwsh -File (Join-Path $RepoRoot 'bin' 'contain.ps1') version 2>&1
-if ($LASTEXITCODE -eq 0) {
-    Write-Output "[ok]   'contain version' -> $out"
-} else {
-    Write-Output "[FAIL] 'contain version' failed with exit code $LASTEXITCODE"
-    exit 1
+if (-not $script:ContainSetupApplied) {
+    exit 0
 }
 
 Write-Output ''
-Write-Output "contain is ready. Run:"
-Write-Output "  pwsh -File bin/contain.ps1 help"
-Write-Output "  pwsh -File bin/contain.ps1 check"
-Write-Output "  bin\contain.cmd help"
+Write-Output 'Verification:'
+& pwsh -NoLogo -NoProfile -File (Join-Path $RepoRoot 'bin' 'contain.ps1') version
+if ($LASTEXITCODE -ne 0) { exit 1 }
+& pwsh -NoLogo -NoProfile -File (Join-Path $RepoRoot 'bin' 'contain.ps1') check
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
+Write-Output ''
+Write-Output 'contain setup complete. Restart the shell or reload its profile.'

@@ -2,6 +2,25 @@
 
 contain should support two install models.
 
+After cloning, load contain for the current shell and run the consented setup:
+
+```powershell
+. .\shell\contain.ps1
+contain init
+```
+
+```sh
+. ./shell/contain.sh
+contain init
+```
+
+The direct helpers expose the same choice:
+
+```text
+windows/install.ps1
+install.sh
+```
+
 ## Model A: Lazy loader
 
 The lazy loader is the lowest-trust install model.
@@ -62,6 +81,20 @@ future cscript launcher candidate
 ```
 
 This is easier to type but modifies shell or user environment state.
+
+## Init authorization
+
+`contain init` shows the selected profile or PATH location and an undo action
+before mutation. It asks for confirmation unless `--yes` is supplied. Tests and
+audits use `--dry-run`.
+
+```text
+contain init --mode shell [--yes] [--dry-run]
+contain init --mode path  [--yes] [--dry-run]
+```
+
+Setup is idempotent. It does not install a backend, enable an OS feature, or
+perform depth discovery.
 
 ## Model C: Runtime-selecting launcher
 

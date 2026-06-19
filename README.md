@@ -61,15 +61,16 @@ See `docs/backends.md` for the backend taxonomy and
 
 ```bash
 git clone <this-repo> ~/tools/contain
-ln -s ~/tools/contain/bin/contain ~/.local/bin/contain
-contain check
+cd ~/tools/contain
+. ./shell/contain.sh
+contain init
 ```
 
-Low-trust shell loader without changing PATH:
+`contain init` verifies the runtime, then asks which persistent setup to use:
 
-```bash
-. ~/tools/contain/shell/contain.sh
-contain check
+```text
+shell  add the low-trust lazy loader to the shell profile
+path   expose the launcher through ~/.local/bin
 ```
 
 ___
@@ -77,17 +78,14 @@ ___
 ## Windows quick start
 
 ```powershell
-pwsh -File bin/contain.ps1 help
-pwsh -File bin/contain.ps1 check
-pwsh -File tests/windows/smoke.ps1
-pwsh -File tests/windows/smoke-wsl.ps1
+. .\shell\contain.ps1
+contain init
 ```
 
-Low-trust lazy loader:
+Direct bootstrap without loading the function first:
 
 ```powershell
-. .\shell\contain.ps1
-contain check
+pwsh -File windows/install.ps1
 ```
 
 Git Bash, Linux, macOS, or Termux:
@@ -120,6 +118,7 @@ Local overrides belong under `config/local/` and are gitignored.
 
 ```
 contain list [category]       List targets, engines, snaps, plugins, or sessions
+contain init                  Verify runtime and configure shell or PATH access
 contain start  <target>       Start a VM or container
 contain stop   <target>       Stop a VM or container
 contain status <target>       Show status
@@ -155,11 +154,13 @@ ___
 ## Smoke tests
 
 ```powershell
+pwsh -File tests/windows/init.ps1
 pwsh -File tests/windows/smoke.ps1
 pwsh -File tests/windows/smoke-wsl.ps1
 ```
 
 ```bash
+bash tests/linux/init.sh
 bash bin/contain check
 ```
 

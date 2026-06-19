@@ -1,5 +1,11 @@
 # Linux smoke test plan
 
+Setup and init behavior:
+
+```bash
+bash tests/linux/init.sh
+```
+
 Linux smoke tests should use the same tiers as Windows smoke tests.
 
 This directory is a scaffold until the current Linux command plugins and engine

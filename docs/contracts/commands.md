@@ -90,6 +90,27 @@ success:
   exit 0
 ```
 
+### contain init [--mode shell|path] [--yes] [--dry-run]
+
+```text
+requires backend: no
+requires target: no
+success:
+  verify contain core/runtime files
+  show the selected persistent setup plan
+  require consent before profile or PATH mutation
+  apply shell lazy-loader or PATH setup idempotently
+  run contain version and contain check
+  exit 0
+failure:
+  invalid mode exits 1
+  missing required runtime file exits 1
+  profile or PATH write failure exits 1
+dry-run:
+  show the complete plan
+  do not mutate profile, PATH, or launcher
+```
+
 ### contain check
 
 ```text

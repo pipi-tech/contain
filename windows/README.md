@@ -5,22 +5,35 @@ contain runs natively on Windows via PowerShell 7+. No Bash, Git Bash, Cygwin, o
 ## Quick start
 
 ```powershell
-pwsh -File bin/contain.ps1 help
-pwsh -File bin/contain.ps1 version
-pwsh -File bin/contain.ps1 check
+. .\shell\contain.ps1
+contain init
 ```
 
-To make `contain.cmd` available from any new PowerShell or cmd.exe session:
+The init prompt offers two persistent models:
 
-```powershell
-pwsh -File windows/install.ps1 -AddToUserPath
+```text
+shell  add the inspectable lazy loader to the PowerShell profile
+path   add the contain bin directory to the current user's PATH
 ```
 
-Restart the shell, then run:
+Preview either plan without changing the profile or PATH:
 
 ```powershell
-contain.cmd help
-contain.cmd check
+contain init --mode shell --dry-run
+contain init --mode path --dry-run
+```
+
+The direct post-clone entrypoint uses the same prompt:
+
+```powershell
+pwsh -File windows/install.ps1
+```
+
+After setup, restart the shell or reload the profile, then run:
+
+```powershell
+contain help
+contain check
 ```
 
 ## Entrypoint
@@ -77,6 +90,7 @@ Precedence: CLI args > env vars > local config > default config.
 help                   Print usage
 version                Print version
 plugins                List registered commands and plugins
+init                   Verify runtime and configure shell or PATH access
 check                  Verify runtime readiness (backends, tools, data dirs)
 list [category]        List targets, engines, snaps, plugins, or sessions
 status  <target>       Show status for a workload
@@ -134,6 +148,7 @@ pwsh -File bin/contain.ps1 enter Ubuntu uname -s
 Backend-free and detection smoke:
 
 ```powershell
+pwsh -File tests/windows/init.ps1
 pwsh -File tests/windows/smoke.ps1
 ```
 
