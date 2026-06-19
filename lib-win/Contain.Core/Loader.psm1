@@ -132,6 +132,7 @@ function Initialize-DataDirectories {
         'data/timing/summaries',
         'data/registry/windows/commands',
         'data/registry/windows/plugins',
+        'data/registry/windows/discovery',
         'data/snaps/wsl'
     )
 
