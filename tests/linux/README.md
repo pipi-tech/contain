@@ -16,6 +16,7 @@ against `docs/contracts/commands.md`.
 
 ```text
 init.sh                  Shell/PATH init plan, mutation, and idempotence checks.
+discovery.sh             Breadth/depth consent boundary and registry checks.
 lazy-loader.sh           Loader and category-list checks.
 ```
 

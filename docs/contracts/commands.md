@@ -112,6 +112,26 @@ dry-run:
   do not mutate profile, PATH, or launcher
 ```
 
+### contain discover <breadth|engine|show>
+
+```text
+requires backend: detection for breadth; selected engine for depth
+requires target: no
+success:
+  breadth inspects only local provider indicators after consent
+  engine <engine> enumerates read-only targets after separate consent
+  show reads persisted observations without probing
+  exit 0
+failure:
+  invalid or unsupported depth adapter exits 1
+  failed approved probe exits 1 and records stable error evidence
+authorization:
+  setup consent does not grant breadth discovery
+  breadth consent does not grant engine depth discovery
+```
+
+See `discovery.md` for the observation schema and complete boundary.
+
 ### contain check
 
 ```text

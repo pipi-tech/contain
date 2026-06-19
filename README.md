@@ -164,6 +164,7 @@ pwsh -File tests/windows/smoke-wsl.ps1
 
 ```bash
 bash tests/linux/init.sh
+bash tests/linux/discovery.sh
 bash bin/contain check
 ```
 
