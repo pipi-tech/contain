@@ -1,5 +1,8 @@
 # contain backend services reference
 
+The OS-specific Backend Engine Matrix pages are indexed in `docs/os/README.md`.
+This file remains the cross-platform containment-level taxonomy.
+
 contain aims to be a stable command language over multiple containment engines.
 This file is the backend taxonomy. The command contract and user grammar live in
 `docs/contracts/`.

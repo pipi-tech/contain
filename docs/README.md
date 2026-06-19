@@ -14,6 +14,10 @@ Start here when reading or changing contain docs.
 | `contracts/common-rules.md` | Numbered rules for exit codes, output, diagnostics, and tests. |
 | `contracts/backend-capability-matrix.md` | Backend command capability matrix. |
 | `contracts/smoke-tiers.md` | Tiered smoke test model and execution order. |
+| `os/README.md` | BEM schema, status values, and OS-page rules. |
+| `os/windows.md` | Windows engine capability catalog. |
+| `os/linux.md` | Linux engine capability catalog. |
+| `os/macos.md` | macOS engine capability catalog and port boundary. |
 | `seeds/system-direction.md` | Shared direction and project ownership boundaries. |
 | `seeds/contain-phase-spec.md` | Full contain phase sequence and review gates. |
 | `seeds/snap-phase-spec.md` | Full snap phase sequence and review gates. |
