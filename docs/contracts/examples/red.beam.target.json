@@ -1,30 +1,56 @@
 {
   "schema": "contain.target.v1",
+  "target_id": "018f4f2a-7b3c-4a10-8d52-1c427913a9be",
   "name": "red.beam",
-  "level": 2,
-  "default_engine": "wsl",
+  "created_at": "2026-06-19T20:00:00Z",
   "trunk": {
-    "recipe": "recipe.md",
-    "created_from": "template-or-history-node",
-    "trust": "local"
-  },
-  "layers": {
-    "recipe": "targets/red.beam/recipe",
-    "cold": "targets/red.beam/cold",
-    "hot": "targets/red.beam/hot",
-    "cooking": "targets/red.beam/cooking",
-    "concept": "targets/red.beam/concept"
-  },
-  "branches": {
-    "wsl": {
+    "origin": "local",
+    "trust": "unknown",
+    "intent": {
+      "containment_level": 2,
+      "protection": "required",
+      "kernel_isolation": true,
+      "hardware_isolation": false,
+      "network_isolation": true,
+      "gpu_access": false,
+      "ram_isolation": false,
+      "portable": true
+    },
+    "source": {
+      "kind": "discovered",
       "engine": "wsl",
-      "current": "2026-06-17T000000Z",
-      "nodes": {
-        "2026-06-17T000000Z": {
-          "state": "created",
-          "leaves": []
+      "native_id": "kali-linux",
+      "host": "example-host",
+      "evidence": {
+        "digest": "sha256:example",
+        "record": {
+          "availability": "available",
+          "permission": "granted",
+          "version": "2"
+        }
+      },
+      "engine_attributes": {
+        "wsl": {
+          "distribution": "kali-linux",
+          "version": "2"
         }
       }
+    },
+    "recipe": {
+      "kind": "empty",
+      "path": "trunk/recipe/recipe.json",
+      "digest": "sha256:example"
+    },
+    "attachment": {
+      "mode": "new",
+      "generation": 0,
+      "history_root_id": null,
+      "parent_node_id": null
+    },
+    "retention": {
+      "retain_trunk": "always",
+      "on_realization_delete": "require-snapshot"
     }
   }
 }
+

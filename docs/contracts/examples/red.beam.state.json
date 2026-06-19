@@ -1,0 +1,17 @@
+{
+  "schema": "contain.target-state.v1",
+  "target_id": "018f4f2a-7b3c-4a10-8d52-1c427913a9be",
+  "lifecycle": "attached",
+  "attachment_mode": "new",
+  "display_state": "attached_new",
+  "current_engine": "wsl",
+  "current_native_id": "kali-linux",
+  "updated_at": "2026-06-19T20:00:00Z",
+  "quarantine": {
+    "active": false,
+    "reason": null,
+    "since": null,
+    "previous_lifecycle": null
+  }
+}
+

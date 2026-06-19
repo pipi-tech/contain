@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipi-tech.github.io/contain/schemas/contain.target-state.v1.schema.json",
+  "title": "contain mutable target state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "target_id",
+    "lifecycle",
+    "attachment_mode",
+    "display_state",
+    "current_engine",
+    "current_native_id",
+    "updated_at",
+    "quarantine"
+  ],
+  "properties": {
+    "schema": { "const": "contain.target-state.v1" },
+    "target_id": { "type": "string" },
+    "lifecycle": {
+      "enum": ["attached", "detached", "quarantined", "retired"]
+    },
+    "attachment_mode": { "enum": ["new", "old"] },
+    "display_state": {
+      "enum": ["attached_new", "attached_old", "detached", "quarantined", "retired"]
+    },
+    "current_engine": { "type": ["string", "null"] },
+    "current_native_id": { "type": ["string", "null"] },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "quarantine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active", "reason", "since", "previous_lifecycle"],
+      "properties": {
+        "active": { "type": "boolean" },
+        "reason": { "type": ["string", "null"] },
+        "since": { "type": ["string", "null"], "format": "date-time" },
+        "previous_lifecycle": {
+          "type": ["string", "null"],
+          "enum": ["attached", "detached", "retired", null]
+        }
+      }
+    }
+  }
+}
+

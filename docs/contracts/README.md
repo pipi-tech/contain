@@ -55,6 +55,8 @@ backend-capability-matrix.md   Backend support matrix, grouped by capability.
 backend-audit.md               Backend audit checklist and findings format.
 smoke-tiers.md                 Test tiers for backend-free and real-backend smoke.
 target-model.md                Target/snap tree model and portability rule.
+target-registry.md             Target commands, naming, history, and quarantine rules.
+schemas/                       Normative immutable trunk and mutable state JSON schemas.
 examples/                      Example target manifests.
 ../worktrees.md                Worktree layout for parallel runtime work.
 ```

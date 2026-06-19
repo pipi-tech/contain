@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipi-tech.github.io/contain/schemas/contain.target.v1.schema.json",
+  "title": "contain immutable target trunk",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "target_id",
+    "name",
+    "created_at",
+    "trunk"
+  ],
+  "properties": {
+    "schema": { "const": "contain.target.v1" },
+    "target_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "trunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "trust",
+        "intent",
+        "source",
+        "recipe",
+        "attachment",
+        "retention"
+      ],
+      "properties": {
+        "origin": {
+          "enum": ["local", "peer", "remote", "imported", "unknown"]
+        },
+        "trust": {
+          "enum": ["trusted", "review-required", "untrusted", "unknown"]
+        },
+        "intent": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["containment_level", "protection"],
+          "properties": {
+            "containment_level": { "type": "integer", "minimum": 0 },
+            "protection": { "enum": ["required", "preferred", "off"] },
+            "kernel_isolation": { "type": "boolean" },
+            "hardware_isolation": { "type": "boolean" },
+            "network_isolation": { "type": "boolean" },
+            "gpu_access": { "type": "boolean" },
+            "ram_isolation": { "type": "boolean" },
+            "portable": { "type": "boolean" }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "engine", "native_id", "host", "evidence", "engine_attributes"],
+          "properties": {
+            "kind": {
+              "enum": ["empty", "template", "discovered", "history", "import", "peer"]
+            },
+            "engine": { "type": ["string", "null"] },
+            "native_id": { "type": ["string", "null"] },
+            "host": { "type": ["string", "null"] },
+            "evidence": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["digest", "record"],
+              "properties": {
+                "digest": { "type": ["string", "null"] },
+                "record": { "type": ["object", "null"] }
+              }
+            },
+            "engine_attributes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "recipe": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "path", "digest"],
+          "properties": {
+            "kind": { "enum": ["empty", "file", "template", "history"] },
+            "path": { "type": "string" },
+            "digest": { "type": "string" }
+          }
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "generation", "history_root_id", "parent_node_id"],
+          "properties": {
+            "mode": { "enum": ["new", "old"] },
+            "generation": { "type": "integer", "minimum": 0 },
+            "history_root_id": { "type": ["string", "null"] },
+            "parent_node_id": { "type": ["string", "null"] }
+          }
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["retain_trunk", "on_realization_delete"],
+          "properties": {
+            "retain_trunk": { "const": "always" },
+            "on_realization_delete": {
+              "enum": ["require-snapshot", "ask", "allow-with-warning"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
