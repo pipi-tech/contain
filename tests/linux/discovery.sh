@@ -74,14 +74,26 @@ test_unsupported_depth() {
     printf '%s\n' "$output" | grep -Fq 'depth adapter not implemented'
 }
 
+test_registry_write_failure() {
+    [ -d /proc ] || return 0
+    local original_dir="$CONTAIN_DISCOVERY_DIR"
+    local output code
+    export CONTAIN_DISCOVERY_DIR="/proc/contain-test-discovery"
+    output="$("$REPO_ROOT/bin/contain" discover breadth --yes 2>&1)"
+    code="$?"
+    export CONTAIN_DISCOVERY_DIR="$original_dir"
+    [ "$code" -eq 1 ] || return 1
+    printf '%s\n' "$output" | grep -Fq 'could not create registry directory'
+}
+
 run_case 'breadth dry-run shows probes without registry writes' test_breadth_dry_run
 run_case 'breadth records engine observations without targets' test_breadth_records_engines_only
 run_case 'virsh depth records approved target observations' test_virsh_depth
 run_case 'show reads persisted observations' test_show
 run_case 'unsupported depth adapter exits 1 with stable text' test_unsupported_depth
+run_case 'registry write failure exits 1 with stable text' test_registry_write_failure
 
 echo
 printf 'Results: %s passed  %s failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ] || exit 1
 echo 'PASS'
-

@@ -74,6 +74,17 @@ try {
         if ($result.Code -ne 1) { throw "expected exit 1, got $($result.Code)" }
         if ($result.Text -notmatch 'depth adapter not implemented') { throw 'missing stable adapter error' }
     }
+
+    Test-Case 'registry write failure exits 1 with stable text' {
+        $blockedPath = Join-Path $TempRoot 'blocked'
+        New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
+        Set-Content -LiteralPath $blockedPath -Value 'file blocks directory creation'
+        $env:CONTAIN_DISCOVERY_DIR = $blockedPath
+        $result = Invoke-TestContain @('discover', 'breadth', '--yes')
+        if ($result.Code -ne 1) { throw "expected exit 1, got $($result.Code)" }
+        if ($result.Text -notmatch 'contain discover:') { throw 'missing stable discovery error' }
+        $env:CONTAIN_DISCOVERY_DIR = $TempRoot
+    }
 } finally {
     if ($null -eq $OriginalDiscoveryDir) {
         Remove-Item Env:CONTAIN_DISCOVERY_DIR -ErrorAction SilentlyContinue
@@ -87,4 +98,3 @@ Write-Output ''
 Write-Output "Results: $Passed passed  $Failed failed"
 if ($Failed -gt 0) { exit 1 }
 Write-Output 'PASS'
-

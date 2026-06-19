@@ -6,6 +6,7 @@ CONTAIN_INSTALL_ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" 2>/dev
 CONTAIN_INSTALL_MODE="prompt"
 CONTAIN_INSTALL_YES="false"
 CONTAIN_INSTALL_DRY_RUN="false"
+CONTAIN_INSTALL_INTERACTIVE="false"
 
 contain_install_usage() {
     cat <<'HELP'
@@ -82,6 +83,7 @@ contain_install_profile_path() {
 
 contain_install_choose_mode() {
     [ "$CONTAIN_INSTALL_MODE" = "prompt" ] || return 0
+    CONTAIN_INSTALL_INTERACTIVE="true"
 
     echo "Persistence model:"
     echo "  1) shell  Add one inspectable lazy-loader line to your shell profile."
@@ -151,8 +153,14 @@ contain_install_append_line() {
         return 0
     fi
 
-    mkdir -p "$(dirname -- "$profile_path")"
-    printf '\n%s\n' "$line" >> "$profile_path"
+    if ! mkdir -p "$(dirname -- "$profile_path")"; then
+        echo "contain init: could not create profile directory for $profile_path" >&2
+        return 1
+    fi
+    if ! printf '\n%s\n' "$line" >> "$profile_path"; then
+        echo "contain init: could not update profile: $profile_path" >&2
+        return 1
+    fi
     printf '[ok]   updated %s\n' "$profile_path"
 }
 
@@ -211,8 +219,14 @@ contain_install_path() {
     elif [ "$CONTAIN_INSTALL_DRY_RUN" = "true" ]; then
         printf '[plan] link %s -> %s\n' "$launcher" "$source"
     else
-        mkdir -p "$bin_dir"
-        ln -s "$source" "$launcher"
+        if ! mkdir -p "$bin_dir"; then
+            echo "contain init: could not create launcher directory: $bin_dir" >&2
+            return 1
+        fi
+        if ! ln -s "$source" "$launcher"; then
+            echo "contain init: could not create launcher: $launcher" >&2
+            return 1
+        fi
         printf '[ok]   linked %s -> %s\n' "$launcher" "$source"
     fi
 
@@ -255,6 +269,12 @@ contain_install_main() {
 
     echo
     echo "contain setup complete. Restart the shell or reload its profile."
+
+    if [ "$CONTAIN_INSTALL_INTERACTIVE" = "true" ] && [ "$CONTAIN_INSTALL_DRY_RUN" = "false" ]; then
+        echo
+        echo "Discovery is separately authorized from setup."
+        "$CONTAIN_INSTALL_ROOT/bin/contain" discover breadth
+    fi
 }
 
 contain_install_main "$@"

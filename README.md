@@ -74,6 +74,18 @@ shell  add the low-trust lazy loader to the shell profile
 path   expose the launcher through ~/.local/bin
 ```
 
+Interactive init then asks separately for breadth engine discovery and for each
+depth-capable engine inspection. Setup consent never implies discovery consent.
+
+Discovery can also be run independently:
+
+```text
+contain discover breadth --dry-run
+contain discover breadth
+contain discover engine <engine>
+contain discover show
+```
+
 ___
 
 ## Windows quick start

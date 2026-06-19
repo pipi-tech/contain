@@ -32,22 +32,31 @@ contain_discovery_host() {
 contain_discovery_write_record() {
     local file_path="$1"
     shift
-    local first="true"
+    local line=""
+    local separator=""
     local value
     for value in "$@"; do
-        [ "$first" = "true" ] || printf '\t' >> "$file_path"
-        contain_discovery_field "$value" >> "$file_path"
-        first="false"
+        line+="$separator$(contain_discovery_field "$value")"
+        separator=$'\t'
     done
-    printf '\n' >> "$file_path"
+    if ! printf '%s\n' "$line" >> "$file_path"; then
+        echo "contain discover: could not write registry: $file_path" >&2
+        return 1
+    fi
 }
 
 contain_discovery_new_file() {
     local kind="$1"
     local directory
     directory="$(contain_discovery_dir)"
-    mkdir -p "$directory"
-    printf '%s\n' "$CONTAIN_DISCOVERY_HEADER" > "$directory/$kind.tsv"
+    if ! mkdir -p "$directory"; then
+        echo "contain discover: could not create registry directory: $directory" >&2
+        return 1
+    fi
+    if ! printf '%s\n' "$CONTAIN_DISCOVERY_HEADER" > "$directory/$kind.tsv"; then
+        echo "contain discover: could not initialize registry: $directory/$kind.tsv" >&2
+        return 1
+    fi
     printf '%s\n' "$directory/$kind.tsv"
 }
 
@@ -202,14 +211,14 @@ contain_discovery_breadth() {
     fi
 
     local file_path
-    file_path="$(contain_discovery_new_file engines)"
+    file_path="$(contain_discovery_new_file engines)" || return 1
     local probe engine level availability permission evidence depth
     local -a depth_engines=()
     while IFS='|' read -r engine level availability permission evidence depth; do
         contain_discovery_write_record "$file_path" \
             "$(contain_discovery_timestamp)" "$(contain_discovery_host)" "linux" \
             "engine" "$engine" "" "" "$level" "discover-breadth" \
-            "$availability" "$permission" "" "$evidence"
+            "$availability" "$permission" "" "$evidence" || return 1
         if [ "$availability" = "available" ] && [ "$depth" = "true" ]; then
             depth_engines+=("$engine")
         fi
@@ -250,7 +259,7 @@ contain_discovery_record_depth_error() {
     contain_discovery_write_record "$file_path" \
         "$(contain_discovery_timestamp)" "$(contain_discovery_host)" "linux" \
         "target" "$engine" "" "$engine" "" "discover-depth" \
-        "$availability" "$permission" "" "$evidence"
+        "$availability" "$permission" "" "$evidence" || return 1
 }
 
 contain_discovery_depth_virsh() {
@@ -269,7 +278,7 @@ contain_discovery_depth_virsh() {
         contain_discovery_write_record "$file_path" \
             "$(contain_discovery_timestamp)" "$(contain_discovery_host)" "linux" \
             "target" "virsh" "$target" "virsh" "3" "discover-depth" \
-            "available" "granted" "" "virsh; uri=$uri; state=$state"
+            "available" "granted" "" "virsh; uri=$uri; state=$state" || return 1
     done <<< "$output"
 }
 
@@ -288,7 +297,7 @@ contain_discovery_depth_container_cli() {
         contain_discovery_write_record "$file_path" \
             "$(contain_discovery_timestamp)" "$(contain_discovery_host)" "linux" \
             "target" "$engine" "$target" "$engine" "2" "discover-depth" \
-            "available" "granted" "$image" "$engine ps -a; state=$state; status=$status"
+            "available" "granted" "$image" "$engine ps -a; state=$state; status=$status" || return 1
     done <<< "$output"
 }
 
@@ -317,7 +326,7 @@ contain_discovery_depth_proxmox() {
         contain_discovery_write_record "$file_path" \
             "$(contain_discovery_timestamp)" "$(contain_discovery_host)" "linux" \
             "target" "proxmox" "$target" "proxmox" "4" "discover-depth" \
-            "available" "granted" "$type" "pvesh; node=$node; state=$status"
+            "available" "granted" "$type" "pvesh; node=$node; state=$status" || return 1
     done < <(printf '%s\n' "$output" | jq -r '.[] | [.vmid, .type, .status, .node] | @tsv')
 }
 
@@ -353,7 +362,7 @@ contain_discovery_depth() {
     fi
 
     local file_path
-    file_path="$(contain_discovery_new_file targets)"
+    file_path="$(contain_discovery_new_file targets)" || return 1
     local result=0
     case "$engine" in
         virsh) contain_discovery_depth_virsh "$file_path" || result=1 ;;
@@ -436,4 +445,3 @@ HELP
             ;;
     esac
 }
-

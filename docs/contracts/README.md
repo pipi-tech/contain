@@ -20,16 +20,17 @@ Completed:
 8. Phase 6: Add target/snap tree model.
 9. Contain C1: Add consented shell/PATH initialization.
 10. Contain C2 seed: Add Windows, Linux, and macOS BEM pages.
+11. Review contain seeds and initialization behavior.
+12. Contain C3: Add consented breadth/depth discovery.
 
 Current review boundary:
 
-11. Review contain seeds and initialization behavior.
+13. Review C3 discovery output, consent language, and adapter evidence.
 
 Next after review:
 
-12. Contain C3: Add consented breadth/depth discovery.
-13. Contain C4: Persist the immutable target init trunk.
-14. Phase 7: Stop again before backend-connected target movement.
+14. Contain C4: Persist the immutable target init trunk.
+15. Phase 7: Stop again before backend-connected target movement.
 
 Update this list when the plan changes. Keep each phase independently
 committable.

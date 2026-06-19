@@ -26,6 +26,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $BinDir = Join-Path $RepoRoot 'bin'
 $LoaderPath = Join-Path $RepoRoot 'shell' 'contain.ps1'
 $script:ContainSetupApplied = $false
+$InteractiveSetup = $Mode -eq 'Prompt'
 
 if ($AddToUserPath) {
     $Mode = 'Path'
@@ -229,3 +230,10 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Output ''
 Write-Output 'contain setup complete. Restart the shell or reload its profile.'
+
+if ($InteractiveSetup -and -not $DryRun) {
+    Write-Output ''
+    Write-Output 'Discovery is separately authorized from setup.'
+    & pwsh -NoLogo -NoProfile -File (Join-Path $RepoRoot 'bin' 'contain.ps1') discover breadth
+    exit $LASTEXITCODE
+}

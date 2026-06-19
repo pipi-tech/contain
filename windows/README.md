@@ -16,6 +16,9 @@ shell  add the inspectable lazy loader to the PowerShell profile
 path   add the contain bin directory to the current user's PATH
 ```
 
+After interactive setup, init separately asks whether to run breadth discovery.
+Each depth-capable engine receives another independent prompt.
+
 Preview either plan without changing the profile or PATH:
 
 ```powershell

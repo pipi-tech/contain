@@ -162,7 +162,9 @@ new adapters.
 
 ## Phase C3: Consented discovery
 
-Status: contract locked; runtime implementation in progress.
+Status: implemented on Windows and Linux with Windows WSL and Linux virsh real
+runtime proof. Docker, Hyper-V, Podman, and Proxmox depth adapters require hosts
+where those engines are available for final proof.
 
 Outcome: `contain init` can build a local backend inventory without surprising
 the user.

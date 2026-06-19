@@ -94,7 +94,9 @@ contain init --mode path  [--yes] [--dry-run]
 ```
 
 Setup is idempotent. It does not install a backend, enable an OS feature, or
-perform depth discovery.
+perform depth discovery. Interactive init continues to a separate breadth
+discovery prompt after setup. Every available depth-capable engine then receives
+its own prompt. Explicit `--mode` setup does not start discovery automatically.
 
 ## Model C: Runtime-selecting launcher
 
