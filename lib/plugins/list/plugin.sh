@@ -34,18 +34,7 @@ contain_list_run() {
 }
 
 contain_list_targets() {
-    local backend="${CONTAIN_DEFAULT_BACKEND:-proxmox}"
-    local engine_file="$CONTAIN_ROOT/lib/plugins/engine/${backend}.sh"
-
-    if [ ! -f "$engine_file" ]; then
-        echo "contain list: unknown backend: $backend" >&2
-        return 1
-    fi
-
-    # shellcheck source=/dev/null
-    source "$engine_file"
-
-    "contain_${backend}_list"
+    contain_target_run_helper list
 }
 
 contain_list_categories() {

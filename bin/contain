@@ -14,6 +14,7 @@ CONTAIN_EVENTS="$CONTAIN_ROOT/lib/core/events/events.sh"
 CONTAIN_TIMING="$CONTAIN_ROOT/lib/core/timing/timing.sh"
 CONTAIN_PLUGIN_LOADER="$CONTAIN_ROOT/lib/core/plugins/loader.sh"
 CONTAIN_PLUGIN_INVOKE="$CONTAIN_ROOT/lib/core/plugins/invoke.sh"
+CONTAIN_TARGETS="$CONTAIN_ROOT/lib/core/targets/targets.sh"
 
 contain_boot_require_file() {
     local file_path="$1"
@@ -31,6 +32,7 @@ contain_boot_require_file "$CONTAIN_EVENTS"       "events"
 contain_boot_require_file "$CONTAIN_TIMING"       "timing"
 contain_boot_require_file "$CONTAIN_PLUGIN_LOADER" "plugin loader"
 contain_boot_require_file "$CONTAIN_PLUGIN_INVOKE" "plugin invoker"
+contain_boot_require_file "$CONTAIN_TARGETS" "target registry"
 
 # shellcheck source=/dev/null
 source "$CONTAIN_LOADER"
@@ -54,6 +56,9 @@ source "$CONTAIN_PLUGIN_LOADER"
 
 # shellcheck source=/dev/null
 source "$CONTAIN_PLUGIN_INVOKE"
+
+# shellcheck source=/dev/null
+source "$CONTAIN_TARGETS"
 
 contain_events_init
 contain_timing_init
@@ -188,12 +193,18 @@ contain_object_command() {
         enter|status|start|stop|snap)
             contain_plugin_invoke_command "$action" "$target" "$@"
             ;;
+        init)
+            contain_plugin_invoke_command target create "$target" "$@"
+            ;;
+        check|quarantine|release|detach|retire)
+            contain_plugin_invoke_command target "$action" "$target" "$@"
+            ;;
         engine)
             contain_object_engine_action "$target" "${1:-}"
             ;;
         *)
             echo "contain: unknown action '$action' for target '$target'" >&2
-            echo "Usage: contain <target> [enter|status|start|stop|snap|engine]" >&2
+            echo "Usage: contain <target> [init|status|check|quarantine|release|detach|retire|enter|start|stop|snap|engine]" >&2
             return 1
             ;;
     esac

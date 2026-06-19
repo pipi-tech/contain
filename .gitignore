@@ -13,8 +13,10 @@ data/registry/windows/plugins/*.tsv
 data/registry/windows/discovery/
 data/registry/linux/discovery/
 data/registry/macos/discovery/
+data/registry/targets/
 data/registry/*.json
 data/targets/
+data/locks/
 
 # Local config overrides — put real IPs, SSH hosts, and keys here, never commit
 config/local/

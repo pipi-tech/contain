@@ -8,6 +8,11 @@ contain_status_run() {
         return 1
     fi
 
+    if contain_target_exists "$target"; then
+        contain_target_run_helper status "$target"
+        return "$?"
+    fi
+
     local backend="${CONTAIN_DEFAULT_BACKEND:-proxmox}"
     local engine_file="$CONTAIN_ROOT/lib/plugins/engine/${backend}.sh"
 
