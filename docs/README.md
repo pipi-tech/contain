@@ -13,6 +13,7 @@ Start here when reading or changing contain docs.
 | `contracts/lexicon.md` | End-user vocabulary: target, snap, engine, layers, lifecycle. |
 | `contracts/common-rules.md` | Numbered rules for exit codes, output, diagnostics, and tests. |
 | `contracts/backend-capability-matrix.md` | Backend command capability matrix. |
+| `contracts/discovery.md` | Consented breadth/depth discovery and observation records. |
 | `contracts/smoke-tiers.md` | Tiered smoke test model and execution order. |
 | `os/README.md` | BEM schema, status values, and OS-page rules. |
 | `os/windows.md` | Windows engine capability catalog. |

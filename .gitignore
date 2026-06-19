@@ -10,6 +10,9 @@ data/registry/linux/commands/*.tsv
 data/registry/linux/plugins/*.tsv
 data/registry/windows/commands/*.tsv
 data/registry/windows/plugins/*.tsv
+data/registry/windows/discovery/
+data/registry/linux/discovery/
+data/registry/macos/discovery/
 data/registry/*.json
 data/targets/
 

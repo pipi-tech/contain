@@ -162,6 +162,8 @@ new adapters.
 
 ## Phase C3: Consented discovery
 
+Status: contract locked; runtime implementation in progress.
+
 Outcome: `contain init` can build a local backend inventory without surprising
 the user.
 

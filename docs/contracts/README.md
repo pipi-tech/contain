@@ -49,6 +49,7 @@ actions.md                     User and developer actions.
 arguments.md                   Required, optional, remaining, and category arguments.
 command-forms.md               User/object, developer/debug, and category forms.
 install-trust-model.md         Lazy loader, PATH launcher, and launcher candidate model.
+discovery.md                   Breadth/depth consent gates and observation schema.
 backend-capability-matrix.md   Backend support matrix, grouped by capability.
 backend-audit.md               Backend audit checklist and findings format.
 smoke-tiers.md                 Test tiers for backend-free and real-backend smoke.
