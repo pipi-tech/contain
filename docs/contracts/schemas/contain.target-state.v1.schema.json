@@ -12,6 +12,8 @@
     "display_state",
     "current_engine",
     "current_native_id",
+    "current_branch_id",
+    "current_node_id",
     "updated_at",
     "quarantine"
   ],
@@ -27,6 +29,8 @@
     },
     "current_engine": { "type": ["string", "null"] },
     "current_native_id": { "type": ["string", "null"] },
+    "current_branch_id": { "type": ["string", "null"] },
+    "current_node_id": { "type": ["string", "null"] },
     "updated_at": { "type": "string", "format": "date-time" },
     "quarantine": {
       "type": "object",
@@ -44,4 +48,3 @@
     }
   }
 }
-

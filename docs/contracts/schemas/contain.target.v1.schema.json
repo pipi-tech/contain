@@ -98,10 +98,11 @@
         "attachment": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["mode", "generation", "history_root_id", "parent_node_id"],
+          "required": ["mode", "generation", "branch_id", "history_root_id", "parent_node_id"],
           "properties": {
             "mode": { "enum": ["new", "old"] },
             "generation": { "type": "integer", "minimum": 0 },
+            "branch_id": { "type": ["string", "null"] },
             "history_root_id": { "type": ["string", "null"] },
             "parent_node_id": { "type": ["string", "null"] }
           }
@@ -121,4 +122,3 @@
     }
   }
 }
-

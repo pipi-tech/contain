@@ -111,7 +111,7 @@ List categories:
 
 ```text
 contain list                 Same as contain list target
-contain list target          Active backend workloads
+contain list target          Logical contained target identities
 contain list engine          Available backend adapters
 contain list engine verbose
 contain list engine --verbose
@@ -120,6 +120,13 @@ contain list snap            Snapshot/export artifacts
 contain list plugin          Loaded command plugins
 contain list targetSession   Runtime target session records
 contain list list            Available list categories
+```
+
+Native WSL targets available for adoption are enumerated separately:
+
+```powershell
+contain discover engine wsl
+contain target adopt red.beam --engine wsl --source kali-linux --quarantine "unknown source"
 ```
 
 The current runtime supports developer/debug command form and the first

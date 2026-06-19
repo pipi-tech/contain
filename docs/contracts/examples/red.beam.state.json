@@ -6,6 +6,8 @@
   "display_state": "attached_new",
   "current_engine": "wsl",
   "current_native_id": "kali-linux",
+  "current_branch_id": "branch-example-1",
+  "current_node_id": "node-example-1",
   "updated_at": "2026-06-19T20:00:00Z",
   "quarantine": {
     "active": false,
@@ -14,4 +16,3 @@
     "previous_lifecycle": null
   }
 }
-

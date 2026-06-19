@@ -86,6 +86,21 @@ contain discover engine <engine>
 contain discover show
 ```
 
+Create or adopt logical targets after discovery:
+
+```text
+contain target create study.math --yes
+contain target adopt red.beam --engine wsl --source kali-linux --quarantine "unknown source" --yes
+contain red.beam status
+contain red.beam check
+contain red.beam release --yes
+contain list target
+```
+
+Logical targets use immutable UUID trunks. `attached_new` begins a history
+branch; `attached_old` resumes an existing history root. Quarantined logical
+targets cannot fall through to native backend commands.
+
 ___
 
 ## Windows quick start
@@ -148,8 +163,8 @@ contain timing [group]        Show timing log
 List categories:
 
 ```text
-contain list                 List active backend targets
-contain list target          List active backend targets
+contain list                 List logical contained target identities
+contain list target          List logical contained target identities
 contain list engine          List available backend adapters
 contain list engine verbose
 contain list engine --verbose
@@ -160,9 +175,11 @@ contain list targetSession   List runtime target sessions
 contain list list            List available list categories
 ```
 
-`<target>` is a named environment or backend-native target. The target registry
-and snap model are defined in the contract docs and will be wired in later
-phases.
+`contain list target` lists logical contained identities. Native targets that
+can be adopted are shown through `contain discover engine <engine>`.
+
+`<target>` may be a logical contain identity or a backend-native target. Logical
+targets resolve to metadata only until the Phase 7 backend-routing review.
 
 ___
 
@@ -172,6 +189,7 @@ ___
 pwsh -File tests/windows/init.ps1
 pwsh -File tests/windows/discovery.ps1
 pwsh -File tests/windows/targets.ps1
+pwsh -File tests/windows/target-parity.ps1
 pwsh -File tests/windows/smoke.ps1
 pwsh -File tests/windows/smoke-wsl.ps1
 ```

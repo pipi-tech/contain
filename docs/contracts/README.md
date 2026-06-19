@@ -22,15 +22,16 @@ Completed:
 10. Contain C2 seed: Add Windows, Linux, and macOS BEM pages.
 11. Review contain seeds and initialization behavior.
 12. Contain C3: Add consented breadth/depth discovery.
+13. Review C3 discovery output, consent language, and adapter evidence.
+14. Contain C4: Persist immutable target trunks, history, and quarantine state.
 
 Current review boundary:
 
-13. Review C3 discovery output, consent language, and adapter evidence.
+15. Review C4 target identity, history, quarantine, and retention behavior.
 
 Next after review:
 
-14. Contain C4: Persist the immutable target init trunk.
-15. Phase 7: Stop again before backend-connected target movement.
+16. Phase 7: Stop before backend-connected logical target routing or movement.
 
 Update this list when the plan changes. Keep each phase independently
 committable.

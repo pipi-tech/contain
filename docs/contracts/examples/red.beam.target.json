@@ -44,7 +44,8 @@
     "attachment": {
       "mode": "new",
       "generation": 0,
-      "history_root_id": null,
+      "branch_id": "branch-example-1",
+      "history_root_id": "branch-example-1",
       "parent_node_id": null
     },
     "retention": {
@@ -53,4 +54,3 @@
     }
   }
 }
-

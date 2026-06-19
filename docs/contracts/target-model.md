@@ -79,8 +79,10 @@ data/targets/by-id/<uuid>/trunk/init.json
 data/targets/by-id/<uuid>/trunk/init.sha256
 data/targets/by-id/<uuid>/trunk/recipe/
 data/targets/by-id/<uuid>/state/current.json
-data/targets/by-id/<uuid>/branches/<engine>/nodes/<node>/
-data/targets/by-id/<uuid>/branches/<engine>/leaves/<leaf>/
+data/targets/by-id/<uuid>/branches/<engine>/<branch-id>/branch.json
+data/targets/by-id/<uuid>/branches/<engine>/<branch-id>/nodes/<node-id>/node.json
+data/targets/by-id/<uuid>/branches/<engine>/<branch-id>/nodes/<node-id>/node.sha256
+data/targets/by-id/<uuid>/branches/<engine>/<branch-id>/leaves/<leaf>/
 data/registry/targets/names.tsv
 data/registry/targets/aliases.tsv
 data/locks/targets/<uuid>.lock

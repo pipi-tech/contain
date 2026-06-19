@@ -88,6 +88,18 @@ try {
         if ($state.lifecycle -ne 'quarantined') { throw 'target not quarantined' }
         if ($init.trunk.source.evidence.record.target -ne 'kali-linux') { throw 'discovery evidence not copied' }
         if ($init.trunk.source.engine_attributes.wsl.distribution -ne 'kali-linux') { throw 'WSL attributes missing' }
+        $branchId = $state.current_branch_id
+        $nodeId = $state.current_node_id
+        if (-not $branchId -or -not $nodeId) { throw 'history branch pointers missing' }
+        $nodePath = Join-Path $directory 'branches' 'wsl' $branchId 'nodes' $nodeId 'node.json'
+        if (-not (Test-Path -LiteralPath $nodePath)) { throw 'immutable attachment node missing' }
+    }
+
+    Test-Case 'quarantine blocks logical backend fallthrough' {
+        $result = Invoke-TestContain @('start', 'red.beam')
+        if ($result.Code -ne 1 -or $result.Text -notmatch 'quarantined' -or $result.Text -notmatch 'denied') {
+            throw 'quarantined target was not blocked'
+        }
     }
 
     Test-Case 'release restores attached_new without changing trunk hash' {
@@ -101,6 +113,37 @@ try {
     Test-Case 'old attachment reports attached_old' {
         $result = Invoke-TestContain @('target', 'create', 'old.branch', '--source-kind', 'history', '--engine', 'wsl', '--source', 'old-native', '--attachment', 'old', '--history-root', 'root-1', '--yes')
         if ($result.Code -ne 0 -or $result.Text -notmatch 'attached_old') { throw "old attachment failed: $($result.Text)" }
+        $directory = Get-TargetDirectory 'old.branch'
+        $init = Get-Content -Raw (Join-Path $directory 'trunk/init.json') | ConvertFrom-Json -Depth 30
+        if ($init.trunk.attachment.history_root_id -ne 'root-1') { throw 'old history root was not retained' }
+    }
+
+    Test-Case 'host-init namespace and object-init create targets' {
+        $developer = Invoke-TestContain @('init', 'target', 'init.one', '--yes')
+        $object = Invoke-TestContain @('object.one', 'init', '--yes')
+        if ($developer.Code -ne 0 -or $object.Code -ne 0) { throw 'init grammar failed' }
+        if (-not (Test-Path -LiteralPath (Get-TargetDirectory 'init.one'))) { throw 'developer init target missing' }
+        if (-not (Test-Path -LiteralPath (Get-TargetDirectory 'object.one'))) { throw 'object init target missing' }
+    }
+
+    Test-Case 'concurrent duplicate creation publishes exactly one target' {
+        $out1 = Join-Path $TempRoot 'race-1.out'
+        $out2 = Join-Path $TempRoot 'race-2.out'
+        $arguments = @('-NoLogo', '-NoProfile', '-File', $Contain, 'target', 'create', 'race.one', '--yes')
+        $first = Start-Process -FilePath pwsh -ArgumentList $arguments -RedirectStandardOutput $out1 -RedirectStandardError (Join-Path $TempRoot 'race-1.err') -PassThru
+        $second = Start-Process -FilePath pwsh -ArgumentList $arguments -RedirectStandardOutput $out2 -RedirectStandardError (Join-Path $TempRoot 'race-2.err') -PassThru
+        $first.WaitForExit()
+        $second.WaitForExit()
+        $codes = @($first.ExitCode, $second.ExitCode) | Sort-Object
+        if ($codes[0] -ne 0 -or $codes[1] -ne 1) { throw "expected exits 0,1; got $($codes -join ',')" }
+        $index = @(Import-Csv -LiteralPath (Join-Path $env:CONTAIN_TARGET_REGISTRY_DIR 'names.tsv') -Delimiter "`t" | Where-Object { $_.name -ieq 'race.one' })
+        if ($index.Count -ne 1) { throw "expected one race target, found $($index.Count)" }
+    }
+
+    Test-Case 'deleted TSV index rebuilds from immutable JSON trunks' {
+        Remove-Item -LiteralPath (Join-Path $env:CONTAIN_TARGET_REGISTRY_DIR 'names.tsv') -Force
+        $result = Invoke-TestContain @('target', 'list')
+        if ($result.Code -ne 0 -or $result.Text -notmatch 'empty.one' -or $result.Text -notmatch 'red.beam') { throw 'index rebuild failed' }
     }
 
     Test-Case 'object-form status resolves logical target' {
@@ -115,6 +158,20 @@ try {
         Add-Content -LiteralPath (Join-Path $directory 'trunk/init.json') -Value ' '
         $check = Invoke-TestContain @('target', 'check', 'tamper.one')
         if ($check.Code -ne 1 -or $check.Text -notmatch 'hash mismatch') { throw 'tampering was not detected' }
+        $list = Invoke-TestContain @('target', 'list')
+        if ($list.Text -match 'tamper.one') { throw 'tampered target remained in rebuilt index' }
+        $mutation = Invoke-TestContain @('target', 'quarantine', 'tamper.one', 'should fail')
+        if ($mutation.Code -ne 1 -or $mutation.Text -notmatch 'integrity failed') { throw 'tampered target accepted state mutation' }
+    }
+
+    Test-Case 'tampered attachment node fails integrity check' {
+        $result = Invoke-TestContain @('target', 'create', 'node.tamper', '--source-kind', 'history', '--engine', 'wsl', '--source', 'node-native', '--attachment', 'old', '--history-root', 'root-2', '--yes')
+        if ($result.Code -ne 0) { throw 'could not create node tamper target' }
+        $directory = Get-TargetDirectory 'node.tamper'
+        $nodePath = Get-ChildItem -LiteralPath (Join-Path $directory 'branches') -Filter 'node.json' -File -Recurse | Select-Object -First 1
+        Add-Content -LiteralPath $nodePath.FullName -Value ' '
+        $check = Invoke-TestContain @('target', 'check', 'node.tamper')
+        if ($check.Code -ne 1 -or $check.Text -notmatch 'node hash mismatch') { throw 'node tampering was not detected' }
     }
 
     Test-Case 'detach and retire preserve immutable identity' {
@@ -142,4 +199,3 @@ Write-Output ''
 Write-Output "Results: $Passed passed  $Failed failed"
 if ($Failed -gt 0) { exit 1 }
 Write-Output 'PASS'
-

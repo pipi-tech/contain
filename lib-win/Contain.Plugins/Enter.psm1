@@ -19,6 +19,8 @@ function Invoke-ContainEnter {
     }
 
     $target = $CommandArgs[0]
+    $guard = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'enter'
+    if ($guard.IsLogical -and -not $guard.Allowed) { Write-Output "contain: $($guard.Detail)"; return 1 }
     $command = @()
 
     if ($CommandArgs.Count -gt 1) {

@@ -29,6 +29,12 @@ smoke-backend.sh         Tier 2 through Tier 4 gated backend checks.
 smoke-interactive.sh     Tier 5 manual or pseudo-interactive checks.
 ```
 
+Cross-runtime target parity is driven from Windows against WSL:
+
+```powershell
+pwsh -File tests/windows/target-parity.ps1
+```
+
 ## Contract
 
 Linux tests should verify the same command behavior as Windows:

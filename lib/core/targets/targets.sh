@@ -22,3 +22,8 @@ contain_target_exists() {
     contain_target_run_helper exists "$1" >/dev/null 2>&1
 }
 
+contain_target_guard_backend_action() {
+    local target="$1"
+    local action="$2"
+    contain_target_run_helper guard "$target" "$action"
+}

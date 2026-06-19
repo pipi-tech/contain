@@ -185,6 +185,10 @@ them as the init trunk.
 
 ## Phase C4: Immutable target trunk
 
+Status: implemented on Windows and Linux with immutable JSON trunks, SHA-256
+verification, engine branches, attachment history nodes, quarantine, rebuildable
+indexes, concurrent-creation locks, and cross-runtime parity proof.
+
 Outcome: every contained target has an immutable initialization identity even
 when the live target is later deleted.
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipi-tech.github.io/contain/schemas/contain.target-branch.v1.schema.json",
+  "title": "contain target engine branch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "branch_id", "target_id", "engine", "history_root_id", "created_at"],
+  "properties": {
+    "schema": { "const": "contain.target-branch.v1" },
+    "branch_id": { "type": "string" },
+    "target_id": { "type": "string" },
+    "engine": { "type": "string" },
+    "history_root_id": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}
+

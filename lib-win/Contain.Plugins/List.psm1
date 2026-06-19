@@ -22,7 +22,7 @@ function Invoke-ContainListCategories {
     Write-Output ''
     Write-Output ("  {0,-16} {1}" -f 'category', 'purpose')
     Write-Output ("  {0,-16} {1}" -f ('-' * 16), ('-' * 44))
-    Write-Output ("  {0,-16} {1}" -f 'target', 'Backend workloads; default for contain list')
+    Write-Output ("  {0,-16} {1}" -f 'target', 'Logical contained identities; default for contain list')
     Write-Output ("  {0,-16} {1}" -f 'engine', 'Backend adapters and availability')
     Write-Output ("  {0,-16} {1}" -f 'snap', 'Recorded snapshot artifacts')
     Write-Output ("  {0,-16} {1}" -f 'plugin', 'Loaded contain command plugins')

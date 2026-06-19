@@ -114,6 +114,8 @@ contain list list
 ```
 
 Default `contain list` means `contain list target`.
+It lists logical contained identities. Native backend targets available for
+adoption are listed through `contain discover engine <engine>`.
 `contain list list` lists the list categories themselves.
 Default `contain list engine` is user-facing and only lists available engines.
 `contain list engine verbose` is the portable developer/audit capability matrix.

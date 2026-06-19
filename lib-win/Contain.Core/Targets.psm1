@@ -143,6 +143,25 @@ function Test-ContainTargetExists {
     return $null -ne (Get-ContainTargetRecord -RepoRoot $RepoRoot -NameOrId $NameOrId)
 }
 
+function Get-ContainTargetBackendActionGuard {
+    param([string]$RepoRoot, [string]$NameOrId, [string]$Action)
+
+    $record = Get-ContainTargetRecord -RepoRoot $RepoRoot -NameOrId $NameOrId
+    if (-not $record) { return @{ IsLogical = $false; Allowed = $true; Detail = '' } }
+    if ($record.State -and $record.State.lifecycle -eq 'quarantined') {
+        return @{
+            IsLogical = $true
+            Allowed = $false
+            Detail = "logical target '$($record.Init.name)' is quarantined; '$Action' is denied until release"
+        }
+    }
+    return @{
+        IsLogical = $true
+        Allowed = $false
+        Detail = "logical target '$($record.Init.name)' backend routing is not enabled before Phase 7"
+    }
+}
+
 function Get-ContainTargetDisplayState {
     param([string]$Lifecycle, [string]$AttachmentMode)
     if ($Lifecycle -eq 'attached') { return "attached_$AttachmentMode" }
@@ -156,9 +175,12 @@ function Update-ContainTargetIndex {
     $lines = @($script:TargetIndexHeader)
     foreach ($directory in Get-ContainTargetDirectories -RepoRoot $RepoRoot) {
         $initPath = Join-Path $directory.FullName 'trunk' 'init.json'
+        $hashPath = Join-Path $directory.FullName 'trunk' 'init.sha256'
         $statePath = Join-Path $directory.FullName 'state' 'current.json'
-        if (-not (Test-Path -LiteralPath $initPath) -or -not (Test-Path -LiteralPath $statePath)) { continue }
+        if (-not (Test-Path -LiteralPath $initPath) -or -not (Test-Path -LiteralPath $hashPath) -or -not (Test-Path -LiteralPath $statePath)) { continue }
         try {
+            $expected = ((Get-Content -Raw -LiteralPath $hashPath).Trim() -split '\s+')[0].ToLowerInvariant()
+            if ($expected -ne (Get-ContainSha256 -Path $initPath)) { continue }
             $init = Get-Content -Raw -LiteralPath $initPath | ConvertFrom-Json -Depth 30
             $state = Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json -Depth 30
             $fields = @(
@@ -198,6 +220,8 @@ function New-ContainTargetManifestSet {
     param([hashtable]$Options)
 
     $targetId = [guid]::NewGuid().ToString().ToLowerInvariant()
+    $branchId = if ($Options.Engine) { [guid]::NewGuid().ToString().ToLowerInvariant() } else { $null }
+    $nodeId = if ($Options.Engine) { [guid]::NewGuid().ToString().ToLowerInvariant() } else { $null }
     $now = [DateTime]::UtcNow.ToString('o')
     $evidenceRecord = $Options.Evidence
     $evidenceJson = if ($null -eq $evidenceRecord) { '' } else { ConvertTo-ContainJson -InputObject $evidenceRecord -Compressed }
@@ -244,7 +268,8 @@ function New-ContainTargetManifestSet {
             attachment = [ordered]@{
                 mode = $Options.Attachment
                 generation = if ($Options.Attachment -eq 'old') { 1 } else { 0 }
-                history_root_id = $Options.HistoryRoot
+                branch_id = $branchId
+                history_root_id = if ($Options.Attachment -eq 'new') { $branchId } else { $Options.HistoryRoot }
                 parent_node_id = $Options.ParentNode
             }
             retention = [ordered]@{ retain_trunk = 'always'; on_realization_delete = 'require-snapshot' }
@@ -261,6 +286,8 @@ function New-ContainTargetManifestSet {
         display_state = Get-ContainTargetDisplayState -Lifecycle $lifecycle -AttachmentMode $Options.Attachment
         current_engine = $Options.Engine
         current_native_id = $Options.NativeId
+        current_branch_id = $branchId
+        current_node_id = $nodeId
         updated_at = $now
         quarantine = [ordered]@{
             active = [bool]$Options.Quarantine
@@ -270,7 +297,38 @@ function New-ContainTargetManifestSet {
         }
     }
 
-    return @{ TargetId = $targetId; Init = $init; State = $state; Recipe = $recipe; InitJson = (ConvertTo-ContainJson $init); StateJson = (ConvertTo-ContainJson $state); RecipeJson = $recipeJson }
+    $branch = if ($branchId) {
+        [ordered]@{
+            schema = 'contain.target-branch.v1'
+            branch_id = $branchId
+            target_id = $targetId
+            engine = $Options.Engine
+            history_root_id = if ($Options.Attachment -eq 'new') { $branchId } else { $Options.HistoryRoot }
+            created_at = $now
+        }
+    } else { $null }
+    $node = if ($nodeId) {
+        [ordered]@{
+            schema = 'contain.target-node.v1'
+            node_id = $nodeId
+            branch_id = $branchId
+            target_id = $targetId
+            kind = 'attachment'
+            attachment_mode = $Options.Attachment
+            parent_node_id = $Options.ParentNode
+            source_native_id = $Options.NativeId
+            created_at = $now
+        }
+    } else { $null }
+
+    return @{
+        TargetId = $targetId; BranchId = $branchId; NodeId = $nodeId
+        Init = $init; State = $state; Recipe = $recipe; Branch = $branch; Node = $node
+        InitJson = (ConvertTo-ContainJson $init); StateJson = (ConvertTo-ContainJson $state)
+        RecipeJson = $recipeJson
+        BranchJson = if ($branch) { ConvertTo-ContainJson $branch } else { $null }
+        NodeJson = if ($node) { ConvertTo-ContainJson $node } else { $null }
+    }
 }
 
 function New-ContainTarget {
@@ -316,6 +374,16 @@ function New-ContainTarget {
         $initHash = Get-ContainSha256 -Path $initPath
         Write-ContainUtf8File -Path $hashPath -Content "$initHash  init.json"
         Write-ContainUtf8File -Path $statePath -Content $set.StateJson
+        if ($set.BranchId) {
+            $branchRoot = Join-Path $tempDirectory 'branches' $Options.Engine $set.BranchId
+            $branchPath = Join-Path $branchRoot 'branch.json'
+            $nodeRoot = Join-Path $branchRoot 'nodes' $set.NodeId
+            $nodePath = Join-Path $nodeRoot 'node.json'
+            $nodeHashPath = Join-Path $nodeRoot 'node.sha256'
+            Write-ContainUtf8File -Path $branchPath -Content $set.BranchJson
+            Write-ContainUtf8File -Path $nodePath -Content $set.NodeJson
+            Write-ContainUtf8File -Path $nodeHashPath -Content "$(Get-ContainSha256 -Path $nodePath)  node.json"
+        }
         [System.IO.Directory]::Move($tempDirectory, $finalDirectory)
         $tempDirectory = $null
         Update-ContainTargetIndex -RepoRoot $RepoRoot | Out-Null
@@ -340,6 +408,13 @@ function Test-ContainTargetIntegrity {
     if ($expected -ne $actual) { return @{ Valid = $false; Detail = "trunk hash mismatch: expected=$expected actual=$actual" } }
     if ($record.Init.schema -ne 'contain.target.v1') { return @{ Valid = $false; Detail = "unsupported trunk schema '$($record.Init.schema)'" } }
     if ($record.State -and $record.State.target_id -ne $record.Init.target_id) { return @{ Valid = $false; Detail = 'state target_id does not match trunk' } }
+    foreach ($nodePath in @(Get-ChildItem -LiteralPath (Join-Path $record.Directory 'branches') -Filter 'node.json' -File -Recurse -ErrorAction SilentlyContinue)) {
+        $nodeHashPath = Join-Path $nodePath.DirectoryName 'node.sha256'
+        if (-not (Test-Path -LiteralPath $nodeHashPath)) { return @{ Valid = $false; Detail = "node hash missing: $($nodePath.FullName)" } }
+        $nodeExpected = ((Get-Content -Raw -LiteralPath $nodeHashPath).Trim() -split '\s+')[0].ToLowerInvariant()
+        $nodeActual = Get-ContainSha256 -Path $nodePath.FullName
+        if ($nodeExpected -ne $nodeActual) { return @{ Valid = $false; Detail = "node hash mismatch: $($nodePath.FullName)" } }
+    }
     return @{ Valid = $true; Detail = "sha256:$actual"; Record = $record }
 }
 
@@ -351,6 +426,8 @@ function Set-ContainTargetState {
         $lock = Enter-ContainTargetRegistryLock -RepoRoot $RepoRoot
         $record = Get-ContainTargetRecord -RepoRoot $RepoRoot -NameOrId $NameOrId
         if (-not $record) { throw "target '$NameOrId' not found" }
+        $integrity = Test-ContainTargetIntegrity -RepoRoot $RepoRoot -NameOrId $NameOrId
+        if (-not $integrity.Valid) { throw "target integrity failed: $($integrity.Detail)" }
         if (-not $record.State) { throw "target '$NameOrId' state is missing" }
         $state = $record.State
         $now = [DateTime]::UtcNow.ToString('o')
@@ -406,4 +483,4 @@ function Set-ContainTargetState {
 Export-ModuleMember -Function Get-ContainTargetsDirectory, Get-ContainTargetRegistryDirectory, `
     Initialize-ContainTargetDirectories, Test-ContainTargetName, Get-ContainTargetRecord, `
     Test-ContainTargetExists, Update-ContainTargetIndex, New-ContainTarget, `
-    Test-ContainTargetIntegrity, Set-ContainTargetState
+    Test-ContainTargetIntegrity, Set-ContainTargetState, Get-ContainTargetBackendActionGuard

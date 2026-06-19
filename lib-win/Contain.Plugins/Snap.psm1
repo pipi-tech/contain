@@ -19,6 +19,8 @@ function Invoke-ContainSnap {
     }
 
     $target   = $CommandArgs[0]
+    $guard = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'snap'
+    if ($guard.IsLogical -and -not $guard.Allowed) { Write-Output "contain: $($guard.Detail)"; return 1 }
     $snapName = if ($CommandArgs.Count -ge 2 -and $CommandArgs[1]) { $CommandArgs[1] } else { $null }
 
     $backendsDir = Join-Path $RepoRoot 'lib-win' 'Contain.Backends'

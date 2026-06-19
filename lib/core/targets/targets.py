@@ -193,6 +193,8 @@ def print_plan(args):
 
 def build_manifest_set(args, evidence):
     target_id = str(uuid.uuid4())
+    branch_id = str(uuid.uuid4()) if args.engine else None
+    node_id = str(uuid.uuid4()) if args.engine else None
     now = utc_now()
     evidence_digest = None
     if evidence is not None:
@@ -243,7 +245,8 @@ def build_manifest_set(args, evidence):
             "attachment": {
                 "mode": args.attachment,
                 "generation": 1 if args.attachment == "old" else 0,
-                "history_root_id": args.history_root,
+                "branch_id": branch_id,
+                "history_root_id": branch_id if args.attachment == "new" else args.history_root,
                 "parent_node_id": args.parent_node,
             },
             "retention": {
@@ -260,6 +263,8 @@ def build_manifest_set(args, evidence):
         "display_state": display_state(lifecycle, args.attachment),
         "current_engine": args.engine,
         "current_native_id": args.source,
+        "current_branch_id": branch_id,
+        "current_node_id": node_id,
         "updated_at": now,
         "quarantine": {
             "active": args.quarantine is not None,
@@ -268,13 +273,42 @@ def build_manifest_set(args, evidence):
             "previous_lifecycle": base_lifecycle if args.quarantine is not None else None,
         },
     }
-    return target_id, init, state, recipe_content
+    branch = None
+    node = None
+    if branch_id:
+        branch = {
+            "schema": "contain.target-branch.v1",
+            "branch_id": branch_id,
+            "target_id": target_id,
+            "engine": args.engine,
+            "history_root_id": branch_id if args.attachment == "new" else args.history_root,
+            "created_at": now,
+        }
+        node = {
+            "schema": "contain.target-node.v1",
+            "node_id": node_id,
+            "branch_id": branch_id,
+            "target_id": target_id,
+            "kind": "attachment",
+            "attachment_mode": args.attachment,
+            "parent_node_id": args.parent_node,
+            "source_native_id": args.source,
+            "created_at": now,
+        }
+    return target_id, init, state, recipe_content, branch, node
 
 
 def rebuild_index():
     ensure_dirs()
     rows = []
     for record in iter_records() or []:
+        hash_path = record["directory"] / "trunk/init.sha256"
+        if not hash_path.exists():
+            continue
+        expected = hash_path.read_text(encoding="ascii").strip().split()[0].lower()
+        actual = hashlib.sha256(record["init_path"].read_bytes()).hexdigest()
+        if expected != actual:
+            continue
         init, state = record["init"], record["state"]
         if state is None:
             continue
@@ -302,7 +336,7 @@ def create_target(args):
     with RegistryLock():
         if resolve(args.name):
             raise TargetError(f"target name '{args.name}' already exists")
-        target_id, init, state, recipe_content = build_manifest_set(args, evidence)
+        target_id, init, state, recipe_content, branch, node = build_manifest_set(args, evidence)
         root = targets_dir()
         root.mkdir(parents=True, exist_ok=True)
         temp = Path(tempfile.mkdtemp(prefix=f".tmp-{target_id}-", dir=root))
@@ -313,6 +347,13 @@ def create_target(args):
             write_bytes(temp / "trunk/init.json", init_content)
             write_bytes(temp / "trunk/init.sha256", f"{sha256_bytes(init_content)}  init.json\n".encode("ascii"))
             write_bytes(temp / "state/current.json", json_bytes(state))
+            if branch is not None:
+                branch_root = temp / "branches" / args.engine / branch["branch_id"]
+                node_root = branch_root / "nodes" / node["node_id"]
+                node_content = json_bytes(node)
+                write_bytes(branch_root / "branch.json", json_bytes(branch))
+                write_bytes(node_root / "node.json", node_content)
+                write_bytes(node_root / "node.sha256", f"{sha256_bytes(node_content)}  node.json\n".encode("ascii"))
             os.rename(temp, final)
             rebuild_index()
         except Exception:
@@ -342,6 +383,16 @@ def check_record(name):
         return False, f"unsupported trunk schema '{record['init'].get('schema')}'"
     if record["state"] and record["state"].get("target_id") != record["init"].get("target_id"):
         return False, "state target_id does not match trunk"
+    branches = record["directory"] / "branches"
+    if branches.exists():
+        for node_path in branches.rglob("node.json"):
+            node_hash_path = node_path.with_name("node.sha256")
+            if not node_hash_path.exists():
+                return False, f"node hash missing: {node_path}"
+            node_expected = node_hash_path.read_text(encoding="ascii").strip().split()[0].lower()
+            node_actual = hashlib.sha256(node_path.read_bytes()).hexdigest()
+            if node_expected != node_actual:
+                return False, f"node hash mismatch: {node_path}"
     return True, f"sha256:{actual}"
 
 
@@ -387,6 +438,9 @@ def change_state(name, action, reason=""):
         record = resolve(name)
         if not record:
             raise TargetError(f"target '{name}' not found")
+        valid, detail = check_record(name)
+        if not valid:
+            raise TargetError(f"target integrity failed: {detail}")
         state = record["state"]
         if state is None:
             raise TargetError(f"target '{name}' state is missing")
@@ -417,6 +471,20 @@ def change_state(name, action, reason=""):
         rebuild_index()
     print(f"contain target {action}")
     print()
+
+
+def guard_backend_action(name, action):
+    record = resolve(name)
+    if not record:
+        return 2
+    if record["state"] and record["state"]["lifecycle"] == "quarantined":
+        raise TargetError(
+            f"logical target '{record['init']['name']}' is quarantined; "
+            f"'{action}' is denied until release"
+        )
+    raise TargetError(
+        f"logical target '{record['init']['name']}' backend routing is not enabled before Phase 7"
+    )
     print(f"  name:          {record['init']['name']}")
     print(f"  target id:     {record['init']['target_id']}")
     print(f"  display state: {state['display_state']}")
@@ -452,6 +520,9 @@ def build_parser():
     state.add_argument("action", choices=["quarantine", "release", "retire", "detach"])
     state.add_argument("name")
     state.add_argument("reason", nargs="*")
+    guard = sub.add_parser("guard")
+    guard.add_argument("name")
+    guard.add_argument("action")
     return parser
 
 
@@ -480,6 +551,8 @@ def main():
         return 0 if resolve(args.name) else 1
     elif args.command == "state":
         change_state(args.name, args.action, " ".join(args.reason))
+    elif args.command == "guard":
+        return guard_backend_action(args.name, args.action)
     return 0
 
 
@@ -492,4 +565,3 @@ if __name__ == "__main__":
     except (OSError, json.JSONDecodeError, ValueError) as error:
         print(f"contain target: {error}", file=sys.stderr)
         sys.exit(1)
-

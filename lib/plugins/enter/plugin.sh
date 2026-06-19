@@ -13,6 +13,10 @@ contain_enter_run() {
         return 1
     fi
 
+    local guard_status
+    if contain_target_guard_backend_action "$target" "enter"; then guard_status=0; else guard_status="$?"; fi
+    [ "$guard_status" -eq 2 ] || return "$guard_status"
+
     local backend="${CONTAIN_DEFAULT_BACKEND:-proxmox}"
     local engine_file="$CONTAIN_ROOT/lib/plugins/engine/${backend}.sh"
 

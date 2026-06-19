@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipi-tech.github.io/contain/schemas/contain.target-node.v1.schema.json",
+  "title": "contain immutable target history node",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "node_id", "branch_id", "target_id", "kind", "attachment_mode",
+    "parent_node_id", "source_native_id", "created_at"
+  ],
+  "properties": {
+    "schema": { "const": "contain.target-node.v1" },
+    "node_id": { "type": "string" },
+    "branch_id": { "type": "string" },
+    "target_id": { "type": "string" },
+    "kind": { "const": "attachment" },
+    "attachment_mode": { "enum": ["new", "old"] },
+    "parent_node_id": { "type": ["string", "null"] },
+    "source_native_id": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}
+

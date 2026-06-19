@@ -96,6 +96,19 @@ test_adopt_quarantine() {
     [ "$(json_get "$directory/state/current.json" lifecycle)" = "quarantined" ] || return 1
     [ "$(json_get "$directory/trunk/init.json" trunk.source.evidence.record.target)" = "test-vm" ] || return 1
     [ "$(json_get "$directory/trunk/init.json" trunk.source.engine_attributes.virsh.native_id)" = "test-vm" ]
+    local branch_id node_id
+    branch_id="$(json_get "$directory/state/current.json" current_branch_id)"
+    node_id="$(json_get "$directory/state/current.json" current_node_id)"
+    [ -f "$directory/branches/virsh/$branch_id/nodes/$node_id/node.json" ]
+}
+
+test_quarantine_blocks_backend() {
+    local output code
+    output="$("$REPO_ROOT/bin/contain" start red.beam 2>&1)"
+    code="$?"
+    [ "$code" -eq 1 ] || return 1
+    printf '%s\n' "$output" | grep -Fq 'quarantined' || return 1
+    printf '%s\n' "$output" | grep -Fq 'denied'
 }
 
 test_release_attached_new() {
@@ -109,7 +122,38 @@ test_release_attached_new() {
 test_attached_old() {
     local output
     output="$("$REPO_ROOT/bin/contain" target create old.branch --source-kind history --engine virsh --source old-vm --attachment old --history-root root-1 --yes 2>&1)" || return 1
-    printf '%s\n' "$output" | grep -Fq 'attached_old'
+    printf '%s\n' "$output" | grep -Fq 'attached_old' || return 1
+    local directory
+    directory="$(target_directory old.branch)" || return 1
+    [ "$(json_get "$directory/trunk/init.json" trunk.attachment.history_root_id)" = "root-1" ]
+}
+
+test_init_grammars() {
+    "$REPO_ROOT/bin/contain" init target init.one --yes >/dev/null 2>&1 || return 1
+    "$REPO_ROOT/bin/contain" object.one init --yes >/dev/null 2>&1 || return 1
+    target_directory init.one >/dev/null || return 1
+    target_directory object.one >/dev/null
+}
+
+test_concurrent_duplicate() {
+    "$REPO_ROOT/bin/contain" target create race.one --yes >"$TEMP_ROOT/race-1.out" 2>&1 &
+    local first_pid=$!
+    "$REPO_ROOT/bin/contain" target create race.one --yes >"$TEMP_ROOT/race-2.out" 2>&1 &
+    local second_pid=$!
+    local first_code second_code
+    wait "$first_pid"; first_code=$?
+    wait "$second_pid"; second_code=$?
+    if [ "$first_code" -eq "$second_code" ]; then return 1; fi
+    if ! { [ "$first_code" -eq 0 ] && [ "$second_code" -eq 1 ]; } && ! { [ "$first_code" -eq 1 ] && [ "$second_code" -eq 0 ]; }; then return 1; fi
+    [ "$(awk -F '\t' 'NR > 1 && $2 == "race.one" { count++ } END { print count+0 }' "$CONTAIN_TARGET_REGISTRY_DIR/names.tsv")" -eq 1 ]
+}
+
+test_index_rebuild() {
+    rm -f "$CONTAIN_TARGET_REGISTRY_DIR/names.tsv"
+    local output
+    output="$("$REPO_ROOT/bin/contain" target list 2>&1)" || return 1
+    printf '%s\n' "$output" | grep -Fq 'empty.one' || return 1
+    printf '%s\n' "$output" | grep -Fq 'red.beam'
 }
 
 test_object_status() {
@@ -126,7 +170,24 @@ test_tamper_detection() {
     printf ' \n' >> "$directory/trunk/init.json"
     output="$("$REPO_ROOT/bin/contain" target check tamper.one 2>&1)"
     code="$?"
-    [ "$code" -eq 1 ] && printf '%s\n' "$output" | grep -Fq 'hash mismatch'
+    [ "$code" -eq 1 ] || return 1
+    printf '%s\n' "$output" | grep -Fq 'hash mismatch' || return 1
+    ! "$REPO_ROOT/bin/contain" target list | grep -Fq 'tamper.one'
+    output="$("$REPO_ROOT/bin/contain" target quarantine tamper.one 'should fail' 2>&1)"
+    code="$?"
+    [ "$code" -eq 1 ] && printf '%s\n' "$output" | grep -Fq 'integrity failed'
+}
+
+test_node_tamper() {
+    "$REPO_ROOT/bin/contain" target create node.tamper --source-kind history --engine virsh --source node-native --attachment old --history-root root-2 --yes >/dev/null 2>&1 || return 1
+    local directory node_path output code
+    directory="$(target_directory node.tamper)" || return 1
+    node_path="$(find "$directory/branches" -name node.json -type f -print -quit)"
+    [ -n "$node_path" ] || return 1
+    printf ' \n' >> "$node_path"
+    output="$("$REPO_ROOT/bin/contain" target check node.tamper 2>&1)"
+    code="$?"
+    [ "$code" -eq 1 ] && printf '%s\n' "$output" | grep -Fq 'node hash mismatch'
 }
 
 test_detach_retire() {
@@ -143,14 +204,18 @@ run_case 'reserved target name is refused' test_reserved_name
 run_case 'empty target creates detached immutable trunk' test_empty_target
 run_case 'case-insensitive duplicate target name is refused' test_duplicate_name
 run_case 'discovered target adopts evidence into quarantine' test_adopt_quarantine
+run_case 'quarantine blocks logical backend fallthrough' test_quarantine_blocks_backend
 run_case 'release restores attached_new without changing trunk hash' test_release_attached_new
 run_case 'old attachment reports attached_old' test_attached_old
+run_case 'host-init namespace and object-init create targets' test_init_grammars
+run_case 'concurrent duplicate creation publishes exactly one target' test_concurrent_duplicate
+run_case 'deleted TSV index rebuilds from immutable JSON trunks' test_index_rebuild
 run_case 'object-form status resolves logical target' test_object_status
 run_case 'tampered trunk fails integrity check' test_tamper_detection
+run_case 'tampered attachment node fails integrity check' test_node_tamper
 run_case 'detach and retire preserve immutable identity' test_detach_retire
 
 echo
 printf 'Results: %s passed  %s failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ] || exit 1
 echo 'PASS'
-

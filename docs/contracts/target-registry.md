@@ -89,6 +89,10 @@ new  begins a new history root or sub-branch
 old  resumes an existing history root or node
 ```
 
+Every attached target receives an engine branch ID and an immutable attachment
+node. A new attachment creates a new history root. An old attachment records the
+existing history root and parent node while creating a local continuation node.
+
 The stored attachment mode remains available while lifecycle changes to
 quarantined, detached, or retired.
 
@@ -118,4 +122,3 @@ Indexes are caches. The immutable target directories are the source of truth.
 0  operation completed or dry-run completed
 1  usage, validation, collision, integrity, lock, or write failure
 ```
-

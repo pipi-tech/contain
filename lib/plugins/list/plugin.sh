@@ -43,7 +43,7 @@ contain list categories
 
   category          purpose
   ---------------- --------------------------------------------
-  target           Backend workloads; default for contain list
+  target           Logical contained identities; default for contain list
   engine           Backend adapters and availability
   snap             Recorded snapshot artifacts
   plugin           Loaded contain command plugins

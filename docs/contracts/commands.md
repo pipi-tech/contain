@@ -132,6 +132,29 @@ authorization:
 
 See `discovery.md` for the observation schema and complete boundary.
 
+### contain target <action>
+
+```text
+requires backend: no for empty creation; discovery evidence for adoption
+requires target: according to action
+success:
+  create writes an immutable UUID trunk and mutable state
+  adopt copies discovery evidence into the trunk
+  list shows logical targets
+  status shows logical lifecycle and attachment history
+  check verifies trunk and history-node hashes
+  quarantine, release, detach, and retire update mutable state only
+  exit 0
+failure:
+  invalid or reserved name exits 1
+  case-insensitive collision exits 1
+  missing discovery evidence exits 1
+  trunk or history-node integrity failure exits 1
+  lock or atomic publication failure exits 1
+```
+
+See `target-registry.md` and the JSON schemas for the complete model.
+
 ### contain check
 
 ```text
