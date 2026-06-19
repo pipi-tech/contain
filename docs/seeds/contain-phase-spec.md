@@ -17,6 +17,7 @@ Working now:
 Windows PowerShell runtime
 Linux Bash runtime
 PowerShell, cmd.exe, and POSIX lazy loaders
+consented shell/PATH initialization with dry-run support
 Windows WSL list/status/start/stop/enter/export support
 Linux virsh and Proxmox adapters
 object-first target commands
@@ -75,6 +76,8 @@ provider.
 
 ## Phase C1: Bootstrap and init
 
+Status: implemented and tested on Windows, Git Bash, and Kali Linux.
+
 Outcome:
 
 ```text
@@ -126,6 +129,8 @@ Review gate: confirm prompt language, profile targets, and uninstall/reversal
 instructions before adding discovery.
 
 ## Phase C2: OS backend matrices
+
+Status: initial catalog pages created; evidence completion remains open.
 
 Outcome: Windows, Linux, and macOS pages use the same capability schema.
 
@@ -213,4 +218,3 @@ Review gate: approve the Pth envelope before enabling cross-project mutation.
 Define migration separately from snapshots. A bundle can describe data,
 configuration, dependencies, checksums, source engine, and destination plan.
 No claim of portability is made until import is verified on a second engine.
-

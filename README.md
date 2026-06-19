@@ -34,8 +34,9 @@ contain snap <target> [name]
 contain check
 ```
 
-The developer/debug form exists today. The object-first form is the next parser
-phase and is documented in `docs/contracts/grammar.md`.
+The developer/debug form and initial target object form exist on Windows and
+Linux. Category-qualified engine and snapshot grammar remains a contract phase
+and is documented in `docs/contracts/grammar.md`.
 
 ___
 

@@ -53,8 +53,9 @@ contain <command> [args]
 contain engine <engine> <command> [args]
 ```
 
-The current runtime implements the developer/debug command form. Windows also
-implements the first object-form translations for target actions.
+The Windows and Linux runtimes implement the developer/debug form and the first
+object-form translations for target actions. Category-qualified engine and
+snapshot forms remain planned contract work.
 
 ## Command stubs
 

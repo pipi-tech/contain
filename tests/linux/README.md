@@ -8,8 +8,16 @@ bash tests/linux/init.sh
 
 Linux smoke tests should use the same tiers as Windows smoke tests.
 
-This directory is a scaffold until the current Linux command plugins and engine
-files are audited against `docs/contracts/commands.md`.
+This directory contains lazy-loader and init coverage. Full tiered command and
+real-backend smoke remain scaffolded until the Linux adapters are audited
+against `docs/contracts/commands.md`.
+
+## Current files
+
+```text
+init.sh                  Shell/PATH init plan, mutation, and idempotence checks.
+lazy-loader.sh           Loader and category-list checks.
+```
 
 ## Planned files
 

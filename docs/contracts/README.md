@@ -12,22 +12,29 @@ Completed:
 
 1. Phase 2: Create cross-platform backend contracts.
 2. Phase 3: Add real WSL backend smoke.
-
-Current:
-
 3. Phase 4: Define user-facing lexicon, grammar, and numbered common rules.
-
-Next:
-
 4. Phase 5A: Create worktree layout and document workflow.
 5. Phase 5B: Windows PATH/install command experience.
 6. Phase 5C: Windows object-first parser.
 7. Phase 5D: Linux object-first parser.
 8. Phase 6: Add target/snap tree model.
-9. Phase 7: Stop for review before backend-connected target movement.
+9. Contain C1: Add consented shell/PATH initialization.
+10. Contain C2 seed: Add Windows, Linux, and macOS BEM pages.
+
+Current review boundary:
+
+11. Review contain seeds and initialization behavior.
+
+Next after review:
+
+12. Contain C3: Add consented breadth/depth discovery.
+13. Contain C4: Persist the immutable target init trunk.
+14. Phase 7: Stop again before backend-connected target movement.
 
 Update this list when the plan changes. Keep each phase independently
 committable.
+
+The full forward specifications now live under `docs/seeds/`.
 
 ## Files
 
