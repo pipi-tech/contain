@@ -38,24 +38,7 @@ function Invoke-ContainListTargets {
         [hashtable]$Config
     )
 
-    Import-ContainListBackends -RepoRoot $RepoRoot
-
-    $backend = Get-ActiveBackend -Config $Config
-    if (-not $backend) {
-        Write-Output 'contain: no supported Windows backend available.'
-        Write-Output "  Run 'contain check' to diagnose."
-        return 1
-    }
-
-    switch ($backend) {
-        'wsl'    { return Invoke-WslList   -Config $Config }
-        'docker' { return Invoke-DockerList -Config $Config }
-        'hyperv' { return Invoke-HyperVList -Config $Config }
-        default  {
-            Write-Output "contain: unknown backend '$backend'"
-            return 1
-        }
-    }
+    return Invoke-ContainTargetList -RepoRoot $RepoRoot
 }
 
 function Invoke-ContainListEngines {

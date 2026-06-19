@@ -120,8 +120,8 @@ Write-Output ''
 
 Write-Output 'Tier 2: Read-only WSL backend'
 
-Test-Case 'list exits 0 and includes selected distro' {
-    $r = Invoke-Contain -CmdArgs @('list')
+Test-Case 'approved WSL discovery exits 0 and includes selected distro' {
+    $r = Invoke-Contain -CmdArgs @('discover', 'engine', 'wsl', '--yes')
     Assert-ExitCode $r -Expected 0 -Contains $Distro
 }
 

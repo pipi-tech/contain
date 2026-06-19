@@ -307,9 +307,9 @@ if (-not $wslOk) {
 Write-Output ''
 Write-Output "Tier 1: Backend detection/error path"
 
-Test-Case 'list with forced unknown mech exits 1' {
+Test-Case 'status with forced unknown mech exits 1' {
     $env:CONTAIN_WINDOWS_MECH = '__no_such_backend__'
-    $r = Invoke-Contain -CmdArgs @('list')
+    $r = Invoke-Contain -CmdArgs @('status', '__not_a_logical_target__')
     Remove-Item Env:\CONTAIN_WINDOWS_MECH -ErrorAction SilentlyContinue
     Assert-ExitCode $r -Expected 1
 }

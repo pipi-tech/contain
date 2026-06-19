@@ -133,6 +133,7 @@ Local overrides belong under `config/local/` and are gitignored.
 contain list [category]       List targets, engines, snaps, plugins, or sessions
 contain init                  Verify runtime and configure shell or PATH access
 contain discover <scope>      Run consented breadth or per-engine discovery
+contain target <action>       Create, adopt, inspect, or quarantine logical targets
 contain start  <target>       Start a VM or container
 contain stop   <target>       Stop a VM or container
 contain status <target>       Show status
@@ -170,6 +171,7 @@ ___
 ```powershell
 pwsh -File tests/windows/init.ps1
 pwsh -File tests/windows/discovery.ps1
+pwsh -File tests/windows/targets.ps1
 pwsh -File tests/windows/smoke.ps1
 pwsh -File tests/windows/smoke-wsl.ps1
 ```

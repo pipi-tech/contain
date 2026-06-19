@@ -95,6 +95,7 @@ version                Print version
 plugins                List registered commands and plugins
 init                   Verify runtime and configure shell or PATH access
 discover               Run consented breadth or per-engine discovery
+target                 Manage immutable logical targets and quarantine state
 check                  Verify runtime readiness (backends, tools, data dirs)
 list [category]        List targets, engines, snaps, plugins, or sessions
 status  <target>       Show status for a workload

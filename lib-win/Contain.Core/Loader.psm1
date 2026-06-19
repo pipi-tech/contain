@@ -133,6 +133,9 @@ function Initialize-DataDirectories {
         'data/registry/windows/commands',
         'data/registry/windows/plugins',
         'data/registry/windows/discovery',
+        'data/registry/targets',
+        'data/targets/by-id',
+        'data/locks/targets',
         'data/snaps/wsl'
     )
 

@@ -20,6 +20,10 @@ function Invoke-ContainStatus {
 
     $target = $CommandArgs[0]
 
+    if (Test-ContainTargetExists -RepoRoot $RepoRoot -NameOrId $target) {
+        return Invoke-ContainTargetStatus -RepoRoot $RepoRoot -Name $target
+    }
+
     $backendsDir = Join-Path $RepoRoot 'lib-win' 'Contain.Backends'
     foreach ($be in @('Wsl', 'Docker', 'HyperV', 'Auto')) {
         $mp = Join-Path $backendsDir "$be.psm1"

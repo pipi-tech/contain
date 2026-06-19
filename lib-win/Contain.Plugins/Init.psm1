@@ -12,6 +12,16 @@ function Invoke-ContainInit {
         [string[]]$CommandArgs = @()
     )
 
+    $argsList = @($CommandArgs)
+    if ($argsList.Count -gt 0 -and $argsList[0] -eq 'target') {
+        if ($argsList.Count -lt 2) {
+            Write-Output 'Usage: contain init target <name> [options]'
+            return 1
+        }
+        return Invoke-ContainTarget -RepoRoot $RepoRoot -Config $Config `
+            -CommandArgs (@('create', $argsList[1]) + @($argsList | Select-Object -Skip 2))
+    }
+
     $setupScript = Join-Path $RepoRoot 'windows' 'install.ps1'
     if (-not (Test-Path -LiteralPath $setupScript)) {
         Write-Output "contain init: setup helper not found: $setupScript"
@@ -21,8 +31,6 @@ function Invoke-ContainInit {
     $mode = 'Prompt'
     $yes = $false
     $dryRun = $false
-    $argsList = @($CommandArgs)
-
     for ($i = 0; $i -lt $argsList.Count; $i++) {
         $arg = $argsList[$i]
         switch -Regex ($arg) {

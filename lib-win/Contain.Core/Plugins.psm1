@@ -147,10 +147,16 @@ function Dispatch-ObjectCommand {
         'start'  { Dispatch-Command -Command 'start'  -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
         'stop'   { Dispatch-Command -Command 'stop'   -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
         'snap'   { Dispatch-Command -Command 'snap'   -CommandArgs (@($Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'init'   { Dispatch-Command -Command 'target' -CommandArgs (@('create', $Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'check'  { Dispatch-Command -Command 'target' -CommandArgs @('check', $Target) -RepoRoot $RepoRoot -Config $Config; return }
+        'quarantine' { Dispatch-Command -Command 'target' -CommandArgs (@('quarantine', $Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'release' { Dispatch-Command -Command 'target' -CommandArgs (@('release', $Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'detach' { Dispatch-Command -Command 'target' -CommandArgs (@('detach', $Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
+        'retire' { Dispatch-Command -Command 'target' -CommandArgs (@('retire', $Target) + $rest) -RepoRoot $RepoRoot -Config $Config; return }
         'engine' { Dispatch-ObjectEngineAction -Target $Target -Args $rest; return }
         default {
             Write-Output "contain: unknown action '$action' for target '$Target'"
-            Write-Output "Usage: contain <target> [enter|status|start|stop|snap|engine]"
+            Write-Output "Usage: contain <target> [init|status|check|quarantine|release|detach|retire|enter|start|stop|snap|engine]"
             $script:ContainLastExitCode = 1
             return
         }

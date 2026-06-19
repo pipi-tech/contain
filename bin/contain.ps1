@@ -27,7 +27,7 @@ $RepoRoot  = Split-Path -Parent $ScriptDir
 
 $CoreDir = Join-Path $RepoRoot 'lib-win' 'Contain.Core'
 
-foreach ($mod in @('Loader', 'Events', 'Timing', 'Registry', 'Plugins')) {
+foreach ($mod in @('Loader', 'Events', 'Timing', 'Registry', 'Targets', 'Plugins')) {
     $modPath = Join-Path $CoreDir "$mod.psm1"
     if (-not (Test-Path $modPath)) {
         Write-Error "contain: core module not found: $modPath"
