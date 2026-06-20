@@ -27,6 +27,8 @@ Set-StrictMode -Version Latest
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Contain  = Join-Path $RepoRoot 'bin' 'contain.ps1'
+$TempRoot = Join-Path ([IO.Path]::GetTempPath()) "contain-wsl-smoke-$([guid]::NewGuid().ToString('N'))"
+$LogicalTarget = 'wsl.smoke'
 
 $script:Pass = 0
 $script:Fail = 0
@@ -87,6 +89,18 @@ function Get-WslDistroNames {
     return $names
 }
 
+function Get-WslRunningDistroNames {
+    $raw = & wsl.exe --list --running --quiet 2>&1
+    if ($LASTEXITCODE -ne 0) { return @() }
+
+    $names = @()
+    foreach ($line in $raw) {
+        $name = ($line.ToString() -replace [string][char]0, '').Trim()
+        if ($name) { $names += $name }
+    }
+    return $names
+}
+
 Write-Output "contain Windows WSL real-backend smoke"
 Write-Output "  repo:    $RepoRoot"
 Write-Output "  contain: $Contain"
@@ -115,6 +129,13 @@ if ($distros -notcontains $Distro) {
     exit 1
 }
 
+$runningBefore = @(Get-WslRunningDistroNames) -contains $Distro
+
+$env:CONTAIN_TARGETS_DIR = Join-Path $TempRoot 'targets'
+$env:CONTAIN_TARGET_REGISTRY_DIR = Join-Path $TempRoot 'registry'
+$env:CONTAIN_TARGET_LOCK_DIR = Join-Path $TempRoot 'locks'
+$env:CONTAIN_DISCOVERY_DIR = Join-Path $TempRoot 'discovery'
+
 Write-Output "  distro:  $Distro"
 Write-Output ''
 
@@ -125,6 +146,11 @@ Test-Case 'approved WSL discovery exits 0 and includes selected distro' {
     Assert-ExitCode $r -Expected 0 -Contains $Distro
 }
 
+Test-Case "adopt $Distro as logical target $LogicalTarget" {
+    $r = Invoke-Contain -CmdArgs @('target', 'adopt', $LogicalTarget, '--engine', 'wsl', '--source', $Distro, '--yes')
+    Assert-ExitCode $r -Expected 0 -Contains 'attached_new'
+}
+
 Test-Case "status $Distro exits 0" {
     $r = Invoke-Contain -CmdArgs @('status', $Distro)
     Assert-ExitCode $r -Expected 0 -Contains 'mechanism: wsl'
@@ -133,6 +159,21 @@ Test-Case "status $Distro exits 0" {
 Test-Case "object form $Distro status exits 0" {
     $r = Invoke-Contain -CmdArgs @($Distro, 'status')
     Assert-ExitCode $r -Expected 0 -Contains 'mechanism: wsl'
+}
+
+Test-Case "logical target $LogicalTarget status routes to $Distro" {
+    $r = Invoke-Contain -CmdArgs @('status', $LogicalTarget)
+    $assert = Assert-ExitCode $r -Expected 0 -Contains "native id: $Distro"
+    if ($assert.Passed -and -not $r.Output.Contains("Workload: $LogicalTarget")) {
+        $assert.Passed = $false
+        $assert.Detail = 'logical display name missing from WSL status'
+    }
+    $assert
+}
+
+Test-Case "object form $LogicalTarget status routes to $Distro" {
+    $r = Invoke-Contain -CmdArgs @($LogicalTarget, 'status')
+    Assert-ExitCode $r -Expected 0 -Contains "native id: $Distro"
 }
 
 Write-Output ''
@@ -146,6 +187,16 @@ Test-Case "enter $Distro uname -s exits 0" {
 Test-Case "object form $Distro enter uname -s exits 0" {
     $r = Invoke-Contain -CmdArgs @($Distro, 'enter', 'uname', '-s')
     Assert-ExitCode $r -Expected 0 -Contains 'Linux'
+}
+
+Test-Case "logical target $LogicalTarget enter uname -s exits 0" {
+    $r = Invoke-Contain -CmdArgs @('enter', $LogicalTarget, 'uname', '-s')
+    $assert = Assert-ExitCode $r -Expected 0 -Contains 'Linux'
+    if ($assert.Passed -and -not $r.Output.Contains("native id: $Distro")) {
+        $assert.Passed = $false
+        $assert.Detail = 'logical route did not report native WSL id'
+    }
+    $assert
 }
 
 Write-Output ''
@@ -163,14 +214,24 @@ if (-not $AllowMutation) {
     Skip-Case "start $Distro" 'requires -AllowMutation'
     Skip-Case "stop $Distro" 'requires -AllowMutation'
 } else {
-    Test-Case "start $Distro exits 0" {
-        $r = Invoke-Contain -CmdArgs @('start', $Distro)
-        Assert-ExitCode $r -Expected 0
+    Test-Case "start $LogicalTarget routes to $Distro" {
+        $r = Invoke-Contain -CmdArgs @('start', $LogicalTarget)
+        Assert-ExitCode $r -Expected 0 -Contains "native id: $Distro"
     }
 
-    Test-Case "stop $Distro exits 0" {
-        $r = Invoke-Contain -CmdArgs @('stop', $Distro)
-        Assert-ExitCode $r -Expected 0
+    Test-Case "start $LogicalTarget is idempotent" {
+        $r = Invoke-Contain -CmdArgs @('start', $LogicalTarget)
+        Assert-ExitCode $r -Expected 0 -Contains 'status: already running'
+    }
+
+    Test-Case "stop $LogicalTarget routes to $Distro" {
+        $r = Invoke-Contain -CmdArgs @('stop', $LogicalTarget)
+        Assert-ExitCode $r -Expected 0 -Contains "native id: $Distro"
+    }
+
+    Test-Case "stop $LogicalTarget is idempotent" {
+        $r = Invoke-Contain -CmdArgs @('stop', $LogicalTarget)
+        Assert-ExitCode $r -Expected 0 -Contains 'status: already stopped'
     }
 }
 
@@ -195,6 +256,15 @@ if (-not $AllowArtifact) {
 }
 
 Remove-Item Env:\CONTAIN_WINDOWS_MECH -ErrorAction SilentlyContinue
+
+if ($AllowMutation -and $runningBefore) {
+    Invoke-Contain -CmdArgs @('start', $Distro) | Out-Null
+}
+
+foreach ($name in @('CONTAIN_TARGETS_DIR', 'CONTAIN_TARGET_REGISTRY_DIR', 'CONTAIN_TARGET_LOCK_DIR', 'CONTAIN_DISCOVERY_DIR')) {
+    Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+}
+Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Output ''
 Write-Output "─────────────────────────────────────"

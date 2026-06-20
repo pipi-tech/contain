@@ -78,39 +78,39 @@ Adapter: lib-win/Contain.Backends/Wsl.psm1
 Backend tools: wsl.exe
 
 check:
-  implemented: partial
+  implemented: yes
   tested: Tier 1 smoke
-  gaps: confirm no raw PowerShell exceptions leak from probe failures
+  gaps: none for the current contract
 
 list:
-  implemented: partial
-  tested: skipped unless WSL exists
-  gaps: real distro test needed
+  implemented: yes
+  tested: real WSL smoke
+  gaps: none for the current contract
 
 status:
-  implemented: partial
-  tested: skipped unless WSL exists
-  gaps: missing target wording needs contract check
+  implemented: yes
+  tested: native and logical targets in real WSL smoke
+  gaps: none for the current contract
 
 start:
-  implemented: partial
-  tested: gated real-backend smoke
-  gaps: idempotency needs contract check
+  implemented: yes
+  tested: gated real-backend smoke, including logical routing and idempotency
+  gaps: none for the current contract
 
 stop:
-  implemented: partial
-  tested: gated real-backend smoke
-  gaps: idempotency needs contract check
+  implemented: yes
+  tested: gated real-backend smoke, including logical routing and idempotency
+  gaps: none for the current contract
 
 enter:
-  implemented: partial
-  tested: manual needed
-  gaps: interactive behavior needs separate test policy
+  implemented: yes
+  tested: native and logical non-interactive real WSL smoke; interactive manual smoke
+  gaps: interactive automation is intentionally out of scope
 
 snap:
   implemented: partial
   tested: gated real-backend smoke
-  gaps: artifact naming and overwrite behavior need real target verification
+  gaps: logical target routing waits for the C6 Snap hook
 
 events/timing:
   implemented: yes

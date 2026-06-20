@@ -24,14 +24,17 @@ Completed:
 12. Contain C3: Add consented breadth/depth discovery.
 13. Review C3 discovery output, consent language, and adapter evidence.
 14. Contain C4: Persist immutable target trunks, history, and quarantine state.
+15. Review C4 target identity, history, quarantine, and retention behavior.
 
 Current review boundary:
 
-15. Review C4 target identity, history, quarantine, and retention behavior.
+16. Contain C5: Complete adapters one engine per commit. Windows WSL is the
+    first completed adapter with real-target lifecycle verification.
 
 Next after review:
 
-16. Phase 7: Stop before backend-connected logical target routing or movement.
+17. Select Hyper-V or Docker for the next Windows adapter only after matrix
+    review, or begin the Linux virsh audit as a separate commit.
 
 Update this list when the plan changes. Keep each phase independently
 committable.

@@ -148,17 +148,94 @@ function Get-ContainTargetBackendActionGuard {
 
     $record = Get-ContainTargetRecord -RepoRoot $RepoRoot -NameOrId $NameOrId
     if (-not $record) { return @{ IsLogical = $false; Allowed = $true; Detail = '' } }
-    if ($record.State -and $record.State.lifecycle -eq 'quarantined') {
+    $integrity = Test-ContainTargetIntegrity -RepoRoot $RepoRoot -NameOrId $NameOrId
+    if (-not $integrity.Valid) {
+        return @{
+            IsLogical = $true
+            Allowed = $false
+            Detail = "logical target '$($record.Init.name)' integrity failed: $($integrity.Detail)"
+        }
+    }
+    if (-not $record.State) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' state is missing" }
+    }
+    if ($record.State.lifecycle -eq 'quarantined' -and $Action -ne 'status') {
         return @{
             IsLogical = $true
             Allowed = $false
             Detail = "logical target '$($record.Init.name)' is quarantined; '$Action' is denied until release"
         }
     }
+    if ($record.State.lifecycle -in @('detached', 'retired')) {
+        return @{
+            IsLogical = $true
+            Allowed = $false
+            Detail = "logical target '$($record.Init.name)' is $($record.State.lifecycle); '$Action' requires an attached realization"
+        }
+    }
+    if ($Action -eq 'snap') {
+        return @{
+            IsLogical = $true
+            Allowed = $false
+            Detail = "logical target '$($record.Init.name)' snapshot routing is reserved for the Phase C6 Snap hook"
+        }
+    }
+
+    $branchId = $record.State.current_branch_id
+    $nodeId = $record.State.current_node_id
+    if (-not $branchId -or -not $nodeId) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' has no current attachment history node" }
+    }
+
+    $branchFiles = @(Get-ChildItem -LiteralPath (Join-Path $record.Directory 'branches') -Filter 'branch.json' -File -Recurse -ErrorAction SilentlyContinue)
+    $branch = $null
+    $branchPath = $null
+    foreach ($candidate in $branchFiles) {
+        try {
+            $value = Get-Content -Raw -LiteralPath $candidate.FullName | ConvertFrom-Json -Depth 30
+            if ($value.branch_id -eq $branchId) {
+                $branch = $value
+                $branchPath = $candidate.FullName
+                break
+            }
+        } catch { continue }
+    }
+    if (-not $branch) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' current branch '$branchId' is missing" }
+    }
+
+    $nodePath = Join-Path (Split-Path -Parent $branchPath) 'nodes' $nodeId 'node.json'
+    if (-not (Test-Path -LiteralPath $nodePath)) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' current node '$nodeId' is missing" }
+    }
+    try {
+        $node = Get-Content -Raw -LiteralPath $nodePath | ConvertFrom-Json -Depth 30
+    } catch {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' current node '$nodeId' is invalid" }
+    }
+
+    if ($branch.target_id -ne $record.Init.target_id -or $node.target_id -ne $record.Init.target_id -or $node.branch_id -ne $branchId) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' attachment history does not match its identity" }
+    }
+    if ($record.Init.trunk.attachment.branch_id -ne $branchId -or
+        $record.Init.trunk.source.engine -ne $branch.engine -or
+        $record.Init.trunk.source.native_id -ne $node.source_native_id) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' current route does not match its immutable trunk attachment" }
+    }
+    if ($record.State.current_engine -ne $branch.engine -or $record.State.current_native_id -ne $node.source_native_id) {
+        return @{ IsLogical = $true; Allowed = $false; Detail = "logical target '$($record.Init.name)' mutable route does not match immutable attachment history" }
+    }
+
     return @{
         IsLogical = $true
-        Allowed = $false
-        Detail = "logical target '$($record.Init.name)' backend routing is not enabled before Phase 7"
+        Allowed = $true
+        Detail = ''
+        Name = $record.Init.name
+        TargetId = $record.Init.target_id
+        Engine = $branch.engine
+        NativeId = $node.source_native_id
+        Lifecycle = $record.State.lifecycle
+        DisplayState = $record.State.display_state
     }
 }
 

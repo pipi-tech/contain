@@ -19,8 +19,8 @@ function Test-WslAvailable {
 
     try {
         $raw = & wsl.exe --list --verbose 2>&1
-        if ($LASTEXITCODE -ne 0 -and -not $raw) {
-            $result.Detail = 'wsl.exe found but returned no distros'
+        if ($LASTEXITCODE -ne 0) {
+            $result.Detail = 'wsl.exe is installed but its distro inventory is unavailable'
             return $result
         }
         $distros = @(Parse-WslList -Raw $raw)
@@ -33,10 +33,24 @@ function Test-WslAvailable {
         $result.Distros   = $distros
     }
     catch {
-        $result.Detail = "wsl.exe probe failed: $_"
+        $result.Detail = 'wsl.exe probe failed'
     }
 
     return $result
+}
+
+function Find-WslDistro {
+    param([object[]]$Distros, [string]$Target)
+    return $Distros | Where-Object { $_.Name -ieq $Target } | Select-Object -First 1
+}
+
+function Write-WslTargetHeading {
+    param([string]$Action, [string]$Target, [string]$DisplayTarget)
+    $name = if ($DisplayTarget) { $DisplayTarget } else { $Target }
+    Write-Output "contain $Action (wsl): '$name'"
+    if ($DisplayTarget -and $DisplayTarget -ine $Target) {
+        Write-Output "  native id: $Target"
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -104,7 +118,7 @@ function Invoke-WslList {
 # Public: Invoke-WslStatus
 # ---------------------------------------------------------------------------
 function Invoke-WslStatus {
-    param([string]$Target, [hashtable]$Config)
+    param([string]$Target, [string]$DisplayTarget, [hashtable]$Config)
 
     $probe = Test-WslAvailable
     if (-not $probe.Available) {
@@ -112,7 +126,7 @@ function Invoke-WslStatus {
         return 1
     }
 
-    $distro = $probe.Distros | Where-Object { $_.Name -eq $Target } | Select-Object -First 1
+    $distro = Find-WslDistro -Distros $probe.Distros -Target $Target
     if (-not $distro) {
         Write-Output "contain: distro '$Target' not found."
         Write-Output "  Run 'contain list' to see available distros."
@@ -121,7 +135,8 @@ function Invoke-WslStatus {
 
     Write-Output "contain status (wsl)"
     Write-Output ''
-    Write-Output ("  Workload: $Target")
+    Write-Output ("  Workload: $(if ($DisplayTarget) { $DisplayTarget } else { $Target })")
+    if ($DisplayTarget -and $DisplayTarget -ine $Target) { Write-Output ("    native id: $Target") }
     Write-Output ("    mechanism: wsl")
     Write-Output ("    state:     $($distro.State)")
     Write-Output ("    version:   $($distro.Version)")
@@ -134,21 +149,45 @@ function Invoke-WslStatus {
 # Public: Invoke-WslStart
 # ---------------------------------------------------------------------------
 function Invoke-WslStart {
-    param([string]$Target, [hashtable]$Config)
+    param([string]$Target, [string]$DisplayTarget, [hashtable]$Config)
 
-    Write-Output "contain start (wsl): starting '$Target'..."
+    $probe = Test-WslAvailable
+    if (-not $probe.Available) {
+        Write-Output "contain: WSL unavailable: $($probe.Detail)"
+        return 1
+    }
+    $distro = Find-WslDistro -Distros $probe.Distros -Target $Target
+    if (-not $distro) {
+        Write-Output "contain: WSL distro '$Target' not found"
+        return 1
+    }
+
+    Write-WslTargetHeading -Action 'start' -Target $Target -DisplayTarget $DisplayTarget
+    if ($distro.State -eq 'Running') {
+        Write-Output '  status: already running'
+        return 0
+    }
 
     try {
-        & wsl.exe -d $Target -- true 2>&1 | Out-Null
+        & wsl.exe --distribution $Target --exec /bin/sh -c 'exit 0' 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) {
-            # Some distros may not have 'true'; try a shell exit
-            & wsl.exe -d $Target -- sh -c 'exit 0' 2>&1 | Out-Null
+            Write-Output "  status: failed"
+            Write-Output "  detail: WSL could not start distro '$Target'"
+            return 1
         }
-        Write-Output "  ok: '$Target' started."
+        $after = Test-WslAvailable
+        $afterDistro = if ($after.Available) { Find-WslDistro -Distros $after.Distros -Target $Target } else { $null }
+        if (-not $afterDistro -or $afterDistro.State -ne 'Running') {
+            Write-Output '  status: failed'
+            Write-Output '  detail: WSL returned success but the distro is not running'
+            return 1
+        }
+        Write-Output '  status: started'
         return 0
     }
     catch {
-        Write-Output "  error: $_"
+        Write-Output '  status: failed'
+        Write-Output "  detail: WSL could not start distro '$Target'"
         return 1
     }
 }
@@ -157,22 +196,45 @@ function Invoke-WslStart {
 # Public: Invoke-WslStop
 # ---------------------------------------------------------------------------
 function Invoke-WslStop {
-    param([string]$Target, [hashtable]$Config)
+    param([string]$Target, [string]$DisplayTarget, [hashtable]$Config)
 
-    Write-Output "contain stop (wsl): stopping '$Target'..."
+    $probe = Test-WslAvailable
+    if (-not $probe.Available) {
+        Write-Output "contain: WSL unavailable: $($probe.Detail)"
+        return 1
+    }
+    $distro = Find-WslDistro -Distros $probe.Distros -Target $Target
+    if (-not $distro) {
+        Write-Output "contain: WSL distro '$Target' not found"
+        return 1
+    }
+
+    Write-WslTargetHeading -Action 'stop' -Target $Target -DisplayTarget $DisplayTarget
+    if ($distro.State -eq 'Stopped') {
+        Write-Output '  status: already stopped'
+        return 0
+    }
 
     try {
-        & wsl.exe --terminate $Target 2>&1
-        if ($LASTEXITCODE -eq 0) {
-            Write-Output "  ok: '$Target' terminated."
-            return 0
-        } else {
-            Write-Output "  warn: wsl --terminate returned exit code $LASTEXITCODE"
+        & wsl.exe --terminate $Target 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Output '  status: failed'
+            Write-Output "  detail: WSL could not stop distro '$Target'"
             return 1
         }
+        $after = Test-WslAvailable
+        $afterDistro = if ($after.Available) { Find-WslDistro -Distros $after.Distros -Target $Target } else { $null }
+        if (-not $afterDistro -or $afterDistro.State -ne 'Stopped') {
+            Write-Output '  status: failed'
+            Write-Output '  detail: WSL returned success but the distro is not stopped'
+            return 1
+        }
+        Write-Output '  status: stopped'
+        return 0
     }
     catch {
-        Write-Output "  error: $_"
+        Write-Output '  status: failed'
+        Write-Output "  detail: WSL could not stop distro '$Target'"
         return 1
     }
 }
@@ -181,15 +243,29 @@ function Invoke-WslStop {
 # Public: Invoke-WslEnter
 # ---------------------------------------------------------------------------
 function Invoke-WslEnter {
-    param([string]$Target, [string[]]$Command = @(), [hashtable]$Config)
+    param([string]$Target, [string]$DisplayTarget, [string[]]$Command = @(), [hashtable]$Config)
+
+    $probe = Test-WslAvailable
+    if (-not $probe.Available) {
+        Write-Output "contain: WSL unavailable: $($probe.Detail)"
+        return 1
+    }
+    if (-not (Find-WslDistro -Distros $probe.Distros -Target $Target)) {
+        Write-Output "contain: WSL distro '$Target' not found"
+        return 1
+    }
+
+    $name = if ($DisplayTarget) { $DisplayTarget } else { $Target }
 
     if ($Command -and $Command.Count -gt 0) {
-        Write-Output "contain enter (wsl): running command in '$Target'..."
+        Write-Output "contain enter (wsl): running command in '$name'..."
+        if ($DisplayTarget -and $DisplayTarget -ine $Target) { Write-Output "  native id: $Target" }
         & wsl.exe -d $Target -- @Command
         return $LASTEXITCODE
     }
 
-    Write-Output "contain enter (wsl): opening shell in '$Target'..."
+    Write-Output "contain enter (wsl): opening shell in '$name'..."
+    if ($DisplayTarget -and $DisplayTarget -ine $Target) { Write-Output "  native id: $Target" }
     & wsl.exe -d $Target
     return $LASTEXITCODE
 }

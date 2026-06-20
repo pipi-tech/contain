@@ -19,8 +19,8 @@ function Invoke-ContainEnter {
     }
 
     $target = $CommandArgs[0]
-    $guard = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'enter'
-    if ($guard.IsLogical -and -not $guard.Allowed) { Write-Output "contain: $($guard.Detail)"; return 1 }
+    $route = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'enter'
+    if ($route.IsLogical -and -not $route.Allowed) { Write-Output "contain: $($route.Detail)"; return 1 }
     $command = @()
 
     if ($CommandArgs.Count -gt 1) {
@@ -33,7 +33,9 @@ function Invoke-ContainEnter {
         if (Test-Path $mp) { Import-Module $mp -Force -DisableNameChecking -ErrorAction SilentlyContinue }
     }
 
-    $backend = Get-ActiveBackend -Config $Config
+    $backend = if ($route.IsLogical) { $route.Engine } else { Get-ActiveBackend -Config $Config }
+    $nativeTarget = if ($route.IsLogical) { $route.NativeId } else { $target }
+    $displayTarget = if ($route.IsLogical) { $route.Name } else { $null }
     if (-not $backend) {
         Write-Output 'contain: no supported Windows backend available.'
         Write-Output "  Run 'contain check' to diagnose."
@@ -41,10 +43,10 @@ function Invoke-ContainEnter {
     }
 
     switch ($backend) {
-        'wsl'    { return Invoke-WslEnter    -Target $target -Command $command -Config $Config }
-        'docker' { return Invoke-DockerEnter -Target $target -Config $Config }
-        'hyperv' { return Invoke-HyperVEnter -Target $target -Config $Config }
-        default  { Write-Output "contain: unknown backend '$backend'"; return 1 }
+        'wsl'    { return Invoke-WslEnter -Target $nativeTarget -DisplayTarget $displayTarget -Command $command -Config $Config }
+        'docker' { if ($route.IsLogical) { Write-Output "contain: logical target '$target' uses unsupported Windows adapter 'docker'"; return 1 }; return Invoke-DockerEnter -Target $target -Config $Config }
+        'hyperv' { if ($route.IsLogical) { Write-Output "contain: logical target '$target' uses unsupported Windows adapter 'hyperv'"; return 1 }; return Invoke-HyperVEnter -Target $target -Config $Config }
+        default  { Write-Output "contain: unsupported Windows backend '$backend'"; return 1 }
     }
 }
 

@@ -36,7 +36,7 @@ unknown   needs audit
 | Backend | OS | Level | check | list | status | start | stop | enter | snap | events/timing |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | uv/venv/conda | Windows | 0 | planned | planned | planned | planned | planned | planned | planned | yes |
-| wsl | Windows | 2 | yes | yes | yes | partial | partial | yes | partial | yes |
+| wsl | Windows | 2 | yes | yes | yes | yes | yes | yes | partial | yes |
 | docker | Windows | 2 | detect | planned | planned | planned | planned | planned | planned | yes |
 | hyperv | Windows | 3 | detect | planned | planned | planned | planned | planned | planned | yes |
 

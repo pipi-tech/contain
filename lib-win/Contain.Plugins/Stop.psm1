@@ -19,8 +19,8 @@ function Invoke-ContainStop {
     }
 
     $target = $CommandArgs[0]
-    $guard = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'stop'
-    if ($guard.IsLogical -and -not $guard.Allowed) { Write-Output "contain: $($guard.Detail)"; return 1 }
+    $route = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'stop'
+    if ($route.IsLogical -and -not $route.Allowed) { Write-Output "contain: $($route.Detail)"; return 1 }
 
     $backendsDir = Join-Path $RepoRoot 'lib-win' 'Contain.Backends'
     foreach ($be in @('Wsl', 'Docker', 'HyperV', 'Auto')) {
@@ -28,7 +28,9 @@ function Invoke-ContainStop {
         if (Test-Path $mp) { Import-Module $mp -Force -DisableNameChecking -ErrorAction SilentlyContinue }
     }
 
-    $backend = Get-ActiveBackend -Config $Config
+    $backend = if ($route.IsLogical) { $route.Engine } else { Get-ActiveBackend -Config $Config }
+    $nativeTarget = if ($route.IsLogical) { $route.NativeId } else { $target }
+    $displayTarget = if ($route.IsLogical) { $route.Name } else { $null }
     if (-not $backend) {
         Write-Output 'contain: no supported Windows backend available.'
         Write-Output "  Run 'contain check' to diagnose."
@@ -36,10 +38,10 @@ function Invoke-ContainStop {
     }
 
     switch ($backend) {
-        'wsl'    { return Invoke-WslStop    -Target $target -Config $Config }
-        'docker' { return Invoke-DockerStop -Target $target -Config $Config }
-        'hyperv' { return Invoke-HyperVStop -Target $target -Config $Config }
-        default  { Write-Output "contain: unknown backend '$backend'"; return 1 }
+        'wsl'    { return Invoke-WslStop -Target $nativeTarget -DisplayTarget $displayTarget -Config $Config }
+        'docker' { if ($route.IsLogical) { Write-Output "contain: logical target '$target' uses unsupported Windows adapter 'docker'"; return 1 }; return Invoke-DockerStop -Target $target -Config $Config }
+        'hyperv' { if ($route.IsLogical) { Write-Output "contain: logical target '$target' uses unsupported Windows adapter 'hyperv'"; return 1 }; return Invoke-HyperVStop -Target $target -Config $Config }
+        default  { Write-Output "contain: unsupported Windows backend '$backend'"; return 1 }
     }
 }
 

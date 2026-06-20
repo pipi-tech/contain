@@ -146,9 +146,45 @@ try {
         if ($result.Code -ne 0 -or $result.Text -notmatch 'empty.one' -or $result.Text -notmatch 'red.beam') { throw 'index rebuild failed' }
     }
 
-    Test-Case 'object-form status resolves logical target' {
-        $result = Invoke-TestContain @('red.beam', 'status')
-        if ($result.Code -ne 0 -or $result.Text -notmatch 'target id:' -or $result.Text -notmatch 'attached_new') { throw 'object status did not resolve logical target' }
+    Test-Case 'target status resolves logical registry metadata' {
+        $result = Invoke-TestContain @('target', 'status', 'red.beam')
+        if ($result.Code -ne 0 -or $result.Text -notmatch 'target id:' -or $result.Text -notmatch 'attached_new') { throw 'target status did not resolve registry metadata' }
+    }
+
+    Test-Case 'Windows refuses an attached logical target with an unsupported engine' {
+        $create = Invoke-TestContain @('target', 'create', 'route.unsupported', '--source-kind', 'history', '--engine', 'virsh', '--source', 'vm-one', '--yes')
+        $status = Invoke-TestContain @('status', 'route.unsupported')
+        if ($create.Code -ne 0 -or $status.Code -ne 1 -or $status.Text -notmatch "unsupported Windows backend 'virsh'") {
+            throw "unsupported route was not refused cleanly: $($status.Text)"
+        }
+    }
+
+    Test-Case 'mutable route cannot override immutable attachment history' {
+        $create = Invoke-TestContain @('target', 'create', 'route.tamper', '--source-kind', 'history', '--engine', 'wsl', '--source', 'native-one', '--yes')
+        if ($create.Code -ne 0) { throw 'could not create route target' }
+        $directory = Get-TargetDirectory 'route.tamper'
+        $statePath = Join-Path $directory 'state/current.json'
+        $state = Get-Content -Raw $statePath | ConvertFrom-Json -Depth 30
+        $state.current_native_id = 'native-two'
+        $state | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $statePath
+        $status = Invoke-TestContain @('status', 'route.tamper')
+        if ($status.Code -ne 1 -or $status.Text -notmatch 'does not match immutable attachment history') {
+            throw "mutable route override was accepted: $($status.Text)"
+        }
+    }
+
+    Test-Case 'branch route cannot override immutable trunk attachment' {
+        $create = Invoke-TestContain @('target', 'create', 'branch.tamper', '--source-kind', 'history', '--engine', 'wsl', '--source', 'native-three', '--yes')
+        if ($create.Code -ne 0) { throw 'could not create branch route target' }
+        $directory = Get-TargetDirectory 'branch.tamper'
+        $branchPath = Get-ChildItem -LiteralPath (Join-Path $directory 'branches') -Filter 'branch.json' -File -Recurse | Select-Object -First 1
+        $branch = Get-Content -Raw $branchPath.FullName | ConvertFrom-Json -Depth 30
+        $branch.engine = 'docker'
+        $branch | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $branchPath.FullName
+        $status = Invoke-TestContain @('status', 'branch.tamper')
+        if ($status.Code -ne 1 -or $status.Text -notmatch 'does not match its immutable trunk attachment') {
+            throw "branch route override was accepted: $($status.Text)"
+        }
     }
 
     Test-Case 'tampered trunk fails integrity check' {

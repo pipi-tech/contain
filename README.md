@@ -178,8 +178,10 @@ contain list list            List available list categories
 `contain list target` lists logical contained identities. Native targets that
 can be adopted are shown through `contain discover engine <engine>`.
 
-`<target>` may be a logical contain identity or a backend-native target. Logical
-targets resolve to metadata only until the Phase 7 backend-routing review.
+`<target>` may be a logical contain identity or a backend-native target. On
+Windows, attached WSL identities route `status`, `start`, `stop`, and `enter`
+through their immutable attachment record. Use `contain target status <name>`
+when registry metadata rather than live backend status is required.
 
 ___
 

@@ -200,6 +200,10 @@ Review gate: approve retention, deletion, and last-known-snapshot policy.
 
 ## Phase C5: Adapter completion
 
+Status: in progress by adapter. Windows WSL logical-target routing, lifecycle
+hardening, and real-target mutation smoke are complete. Other engines remain
+separate future commits.
+
 Implement one engine per commit. Each adapter must satisfy the shared command
 contract and smoke tiers before the next adapter begins.
 

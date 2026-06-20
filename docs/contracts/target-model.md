@@ -105,5 +105,6 @@ preserve portable data lineage
 do not mutate global defaults as the source of truth
 ```
 
-Actual backend-connected movement is Phase 7 and must stop for review before
-implementation.
+Backend-connected routing is implemented one adapter at a time in C5. Windows
+WSL is the first adapter. Engine changes and cross-engine movement remain
+unimplemented and require their own reviewed adapter work.

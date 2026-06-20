@@ -98,9 +98,35 @@ quarantined, detached, or retired.
 
 ## Quarantine
 
-Quarantine is reversible metadata in C4. It records reason, time, and previous
-lifecycle. C4 does not change a backend workload. Phase 7 command resolution
-must enforce quarantine before any backend mutation or entry.
+Quarantine is reversible target state. It records reason, time, and previous
+lifecycle. Adapter routing must enforce quarantine before any backend mutation
+or entry. Read-only live status remains available for an attached quarantined
+target so operators can inspect it before release.
+
+## Adapter routing
+
+The explicit registry command remains metadata-only:
+
+```text
+contain target status <name>
+```
+
+The normal command surfaces resolve an attached logical identity to its current
+engine branch and immutable attachment node:
+
+```text
+contain status <name>
+contain <name> status
+contain start <name>
+contain stop <name>
+contain enter <name> [command...]
+```
+
+The mutable state route must match the engine and native ID in immutable
+attachment history. Integrity failure, quarantine, detachment, retirement, a
+missing history node, or an unsupported adapter exits 1 before a backend tool is
+invoked. Windows WSL is the first completed logical-target adapter. Logical
+snapshot routing remains reserved for the C6 Snap hook.
 
 ## Immutability and writes
 
