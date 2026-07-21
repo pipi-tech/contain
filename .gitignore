@@ -6,7 +6,18 @@ data/timing/summaries/*.tsv
 data/timing/workers/*.tsv
 data/registry/commands/*.tsv
 data/registry/plugins/*.tsv
+data/registry/linux/commands/*.tsv
+data/registry/linux/plugins/*.tsv
+data/registry/windows/commands/*.tsv
+data/registry/windows/plugins/*.tsv
+data/registry/windows/discovery/
+data/registry/windows/setup/
+data/registry/linux/discovery/
+data/registry/macos/discovery/
+data/registry/targets/
 data/registry/*.json
+data/targets/
+data/locks/
 
 # Local config overrides — put real IPs, SSH hosts, and keys here, never commit
 config/local/
@@ -21,3 +32,17 @@ CLAUDE.md
 *.swo
 *~
 .DS_Store
+
+# Windows-native runtime snapshots and local PowerShell scratch
+data/snaps/
+*.ps1.local
+*.psd1.local
+
+# contain local test artifacts
+tests/_artifacts/*
+!tests/_artifacts/.gitkeep
+SMOKE_*.txt
+
+# local handoff scratch files
+GIT_*_FOR_AI.*
+*_FOR_AI.txt
