@@ -68,7 +68,15 @@ availability
 permission
 version
 evidence
+source_kind
+source_ref
+source_digest
+os_id
 ```
+
+The final four provenance fields are optional. Setup-created workloads populate
+them from the local setup receipt; workloads created outside contain leave them
+empty. `source_ref` may be a catalog identifier or a local image path.
 
 Runtime records live under:
 
@@ -125,4 +133,3 @@ contain init
   -> approved engines enumerate targets
   -> observations are shown through contain discover show
 ```
-

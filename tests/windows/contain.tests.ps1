@@ -136,7 +136,7 @@ Describe 'Data file creation' {
     }
 
     It 'commands.tsv exists after check' {
-        $p = Join-Path $RepoRoot2 'data' 'registry' 'commands' 'commands.tsv'
+        $p = Join-Path $RepoRoot2 'data' 'registry' 'windows' 'commands' 'commands.tsv'
         $p | Should -Exist
     }
 }

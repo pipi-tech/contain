@@ -11,6 +11,7 @@ data/registry/linux/plugins/*.tsv
 data/registry/windows/commands/*.tsv
 data/registry/windows/plugins/*.tsv
 data/registry/windows/discovery/
+data/registry/windows/setup/
 data/registry/linux/discovery/
 data/registry/macos/discovery/
 data/registry/targets/

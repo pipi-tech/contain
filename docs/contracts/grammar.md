@@ -1,5 +1,8 @@
 # contain grammar
 
+The left-to-right command string contract lives in
+`command-string-structure.md`. This file summarizes the two command surfaces.
+
 contain has two command surfaces:
 
 1. User/object grammar.
@@ -76,6 +79,7 @@ Existing shape:
 contain help
 contain version
 contain plugins
+contain examples [set|all|inventory] [--verbose]
 contain check
 contain list
 contain status <target>

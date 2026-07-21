@@ -135,6 +135,19 @@ $env:CONTAIN_TARGETS_DIR = Join-Path $TempRoot 'targets'
 $env:CONTAIN_TARGET_REGISTRY_DIR = Join-Path $TempRoot 'registry'
 $env:CONTAIN_TARGET_LOCK_DIR = Join-Path $TempRoot 'locks'
 $env:CONTAIN_DISCOVERY_DIR = Join-Path $TempRoot 'discovery'
+$env:CONTAIN_SETUP_RECEIPT_DIR = Join-Path $TempRoot 'setup-receipts'
+New-Item -ItemType Directory -Path $env:CONTAIN_SETUP_RECEIPT_DIR -Force | Out-Null
+$testReceipt = [ordered]@{
+    schema = 'contain.setup-receipt.v1'
+    engine = 'wsl'
+    native_id = $Distro
+    os_id = 'smoke-os'
+    source_kind = 'catalog'
+    source_ref = 'smoke-catalog-id'
+    source_digest = $null
+}
+$testReceiptPath = Join-Path $env:CONTAIN_SETUP_RECEIPT_DIR "$($Distro.ToLowerInvariant()).json"
+[IO.File]::WriteAllText($testReceiptPath, (($testReceipt | ConvertTo-Json -Depth 10) + "`n"), [Text.Encoding]::UTF8)
 
 Write-Output "  distro:  $Distro"
 Write-Output ''
@@ -149,6 +162,19 @@ Test-Case 'approved WSL discovery exits 0 and includes selected distro' {
 Test-Case "adopt $Distro as logical target $LogicalTarget" {
     $r = Invoke-Contain -CmdArgs @('target', 'adopt', $LogicalTarget, '--engine', 'wsl', '--source', $Distro, '--yes')
     Assert-ExitCode $r -Expected 0 -Contains 'attached_new'
+}
+
+Test-Case 'setup provenance survives discovery and immutable adoption' {
+    $index = Import-Csv -LiteralPath (Join-Path $env:CONTAIN_TARGET_REGISTRY_DIR 'names.tsv') -Delimiter "`t"
+    $row = $index | Where-Object { $_.name -eq $LogicalTarget } | Select-Object -First 1
+    if (-not $row) { return @{ Passed = $false; Detail = 'logical target index row missing' } }
+    $initPath = Join-Path (Join-Path (Join-Path $env:CONTAIN_TARGETS_DIR $row.target_id) 'trunk') 'init.json'
+    $init = Get-Content -Raw -LiteralPath $initPath | ConvertFrom-Json -Depth 30
+    $attributes = $init.trunk.source.engine_attributes.wsl
+    return @{
+        Passed = ($attributes.os_id -eq 'smoke-os' -and $attributes.source_kind -eq 'catalog' -and $attributes.source_ref -eq 'smoke-catalog-id')
+        Detail = "attributes=$($attributes | ConvertTo-Json -Compress)"
+    }
 }
 
 Test-Case "status $Distro exits 0" {
@@ -220,6 +246,9 @@ if (-not $AllowMutation) {
     }
 
     Test-Case "start $LogicalTarget is idempotent" {
+        # WSL may stop after its last Windows-side client exits. Delay long
+        # enough to prove that contain's start keepalive is durable.
+        Start-Sleep -Seconds 10
         $r = Invoke-Contain -CmdArgs @('start', $LogicalTarget)
         Assert-ExitCode $r -Expected 0 -Contains 'status: already running'
     }
@@ -261,7 +290,7 @@ if ($AllowMutation -and $runningBefore) {
     Invoke-Contain -CmdArgs @('start', $Distro) | Out-Null
 }
 
-foreach ($name in @('CONTAIN_TARGETS_DIR', 'CONTAIN_TARGET_REGISTRY_DIR', 'CONTAIN_TARGET_LOCK_DIR', 'CONTAIN_DISCOVERY_DIR')) {
+foreach ($name in @('CONTAIN_TARGETS_DIR', 'CONTAIN_TARGET_REGISTRY_DIR', 'CONTAIN_TARGET_LOCK_DIR', 'CONTAIN_DISCOVERY_DIR', 'CONTAIN_SETUP_RECEIPT_DIR')) {
     Remove-Item "Env:$name" -ErrorAction SilentlyContinue
 }
 Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue

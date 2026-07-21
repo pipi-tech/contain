@@ -107,6 +107,86 @@ Test-Case 'plugins exits 0 and lists commands' {
     Assert-ExitCode $r -Expected 0 -Contains 'contain plugins'
 }
 
+Test-Case 'examples index lists the complete ordered set' {
+    $r = Invoke-Contain -CmdArgs @('examples')
+    Assert-ExitCode $r -Expected 0 -Contains 'parallel dual topology'
+}
+
+Test-Case 'examples set 1 prints formatted cumulative commands' {
+    $r = Invoke-Contain -CmdArgs @('examples', '1', '--verbose')
+    $passed = $r.ExitCode -eq 0 -and $r.Output.Contains('Set 01') -and $r.Output.Contains('contain check')
+    return @{ Passed = $passed; Detail = "exit=$($r.ExitCode) output=[$($r.Output.Substring(0, [Math]::Min(180, $r.Output.Length)))]" }
+}
+
+Test-Case 'examples final set distinguishes both dev-box topologies' {
+    $r = Invoke-Contain -CmdArgs @('examples', 'devbox', '--verbose')
+    $passed = $r.ExitCode -eq 0 -and $r.Output.Contains('many-in-one') -and $r.Output.Contains('many-into-one') -and $r.Output.Contains('ForEach-Object -Parallel')
+    return @{ Passed = $passed; Detail = "exit=$($r.ExitCode)" }
+}
+
+Test-Case 'ordered example sets grow cumulatively with depth' {
+    $one = Invoke-Contain -CmdArgs @('examples', '1')
+    $two = Invoke-Contain -CmdArgs @('examples', '2')
+    $final = Invoke-Contain -CmdArgs @('examples', '13')
+    $oneLines = @($one.Output -split "`n").Count
+    $twoLines = @($two.Output -split "`n").Count
+    $finalLines = @($final.Output -split "`n").Count
+    return @{
+        Passed = ($one.ExitCode -eq 0 -and $two.ExitCode -eq 0 -and $final.ExitCode -eq 0 -and $oneLines -lt $twoLines -and $twoLines -lt $finalLines)
+        Detail = "lines: set1=$oneLines set2=$twoLines set13=$finalLines"
+    }
+}
+
+Test-Case 'examples inventory includes setup and target surfaces' {
+    $r = Invoke-Contain -CmdArgs @('examples', 'inventory', '--verbose')
+    $passed = $r.ExitCode -eq 0 -and $r.Output.Contains('contain setup wsl') -and $r.Output.Contains('contain target adopt')
+    return @{ Passed = $passed; Detail = "exit=$($r.ExitCode)" }
+}
+
+Test-Case 'examples request prints the opaque-name handoff protocol' {
+    $r = Invoke-Contain -CmdArgs @('examples', 'request', '--verbose')
+    $passed = $r.ExitCode -eq 0 -and $r.Output.Contains('names are opaque') -and $r.Output.Contains('Bounded handoff prompt')
+    return @{ Passed = $passed; Detail = "exit=$($r.ExitCode)" }
+}
+
+Test-Case 'setup wsl dry-run prints an install plan without mutation' {
+    if (-not (Get-Command 'wsl.exe' -ErrorAction SilentlyContinue)) {
+        return @{ Passed = $true; Detail = 'wsl.exe unavailable; command is covered by missing-backend handling' }
+    }
+    $name = "contain-smoke-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+    $r = Invoke-Contain -CmdArgs @('setup', 'wsl', 'Ubuntu', '--name', $name, '--dry-run', '--yes')
+    $registered = @(& wsl.exe --list --quiet 2>&1) -replace [string][char]0, ''
+    return @{
+        Passed = ($r.ExitCode -eq 0 -and $r.Output.Contains('contain setup wsl plan') -and -not ($registered -contains $name))
+        Detail = "exit=$($r.ExitCode) output=[$($r.Output)]"
+    }
+}
+
+Test-Case 'setup wsl separates image OS identity from instance name' {
+    if (-not (Get-Command 'wsl.exe' -ErrorAction SilentlyContinue)) {
+        return @{ Passed = $true; Detail = 'wsl.exe unavailable; image grammar not executable on this host' }
+    }
+    $image = Join-Path ([IO.Path]::GetTempPath()) "contain-$([guid]::NewGuid().ToString('N')).wsl"
+    try {
+        [IO.File]::WriteAllBytes($image, [byte[]](1, 2, 3, 4))
+        $r = Invoke-Contain -CmdArgs @('setup', 'wsl', 'archlinux', '--name', 'top-image-test', '--from-file', $image, '--dry-run', '--yes')
+        return @{
+            Passed = ($r.ExitCode -eq 0 -and $r.Output.Contains('source type:  wsl-package') -and $r.Output.Contains('OS:           archlinux') -and $r.Output.Contains('instance:     top-image-test') -and $r.Output.Contains('--from-file'))
+            Detail = "exit=$($r.ExitCode) output=[$($r.Output)]"
+        }
+    } finally {
+        Remove-Item -LiteralPath $image -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Test-Case 'setup wsl rootfs requires an explicit storage location' {
+    if (-not (Get-Command 'wsl.exe' -ErrorAction SilentlyContinue)) {
+        return @{ Passed = $true; Detail = 'wsl.exe unavailable; rootfs grammar not executable on this host' }
+    }
+    $r = Invoke-Contain -CmdArgs @('setup', 'wsl', 'archlinux', '--name', 'top-rootfs-test', '--rootfs', 'missing.tar', '--dry-run', '--yes')
+    Assert-ExitCode $r -Expected 1 -Contains '--rootfs requires --location'
+}
+
 Test-Case 'list list exits 0 and shows list categories' {
     $r = Invoke-Contain -CmdArgs @('list', 'list')
     Assert-ExitCode $r -Expected 0 -Contains 'targetSession'
@@ -135,6 +215,11 @@ Test-Case 'list plugin exits 0 and shows plugins' {
 Test-Case 'list targetSession exits 0 and shows session category' {
     $r = Invoke-Contain -CmdArgs @('list', 'targetSession')
     Assert-ExitCode $r -Expected 0 -Contains 'contain list targetSession'
+}
+
+Test-Case 'target without action lists logical targets' {
+    $r = Invoke-Contain -CmdArgs @('target')
+    Assert-ExitCode $r -Expected 0 -Contains 'contain list target'
 }
 
 Test-Case 'contain.cmd works when bin is on PATH' {
@@ -188,6 +273,11 @@ Test-Case 'status without target exits 1' {
 Test-Case 'start without target exits 1' {
     $r = Invoke-Contain -CmdArgs @('start')
     Assert-ExitCode $r -Expected 1 -Contains 'missing required argument'
+}
+
+Test-Case 'start rejects a backend argument and points to setup' {
+    $r = Invoke-Contain -CmdArgs @('start', 'new-target', 'wsl')
+    Assert-ExitCode $r -Expected 1 -Contains 'contain setup wsl'
 }
 
 Test-Case 'stop without target exits 1' {

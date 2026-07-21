@@ -9,7 +9,7 @@ $script:TargetIndexHeader = "name_key`tname`ttarget_id`tlifecycle`tattachment_mo
 $script:ReservedTargetNames = @(
     'help', 'version', 'plugins', 'check', 'list', 'status', 'start', 'stop',
     'enter', 'snap', 'events', 'timing', 'init', 'discover', 'target', 'engine',
-    'quarantine', 'release', 'retire', 'detach'
+    'quarantine', 'release', 'retire', 'detach', 'setup', 'examples'
 )
 
 function Get-ContainTargetsDirectory {
@@ -307,7 +307,14 @@ function New-ContainTargetManifestSet {
     if ($Options.Engine) {
         $attributes = [ordered]@{ native_id = $Options.NativeId }
         if ($null -ne $evidenceRecord -and $evidenceRecord.Contains('version')) { $attributes.version = $evidenceRecord.version }
-        if ($Options.Engine -eq 'wsl') { $attributes.distribution = $Options.NativeId }
+        if ($Options.Engine -eq 'wsl') {
+            $attributes.distribution = $Options.NativeId
+            foreach ($field in @('os_id', 'source_kind', 'source_ref', 'source_digest')) {
+                if ($null -ne $evidenceRecord -and $evidenceRecord.Contains($field) -and $evidenceRecord[$field]) {
+                    $attributes[$field] = $evidenceRecord[$field]
+                }
+            }
+        }
         $engineAttributes[$Options.Engine] = $attributes
     }
 

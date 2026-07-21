@@ -204,7 +204,10 @@ function Invoke-ContainTargetStateAction {
 function Invoke-ContainTarget {
     param([string]$RepoRoot, [hashtable]$Config, [string[]]$CommandArgs = @())
 
-    $argsList = @($CommandArgs)
+    $argsList = @()
+    if ($null -ne $CommandArgs) {
+        $argsList = @($CommandArgs | Where-Object { $null -ne $_ -and $_ -ne '' })
+    }
     $action = if ($argsList.Count -gt 0) { $argsList[0].ToLowerInvariant() } else { 'list' }
     switch ($action) {
         'list' { return Invoke-ContainTargetList -RepoRoot $RepoRoot }

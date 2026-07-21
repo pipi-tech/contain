@@ -17,6 +17,11 @@ state categories. The parser decides meaning from command position.
 | target session | `targetSession red.beam` | A running or historical session view. |
 | contain target | `contain` | contain's own config/state as a target. |
 
+`backend-native` describes where an identifier is resolved; it is not a naming
+pattern. A provider name such as `ubuntu-linux` is an opaque exact string.
+Contain never requires or assigns a `-native` suffix and never infers metadata
+from words, dots, or hyphens inside a name.
+
 ## Examples
 
 User/object form:

@@ -46,6 +46,7 @@ The full forward specifications now live under `docs/seeds/`.
 ```text
 commands.md                    Command grammar and required behavior.
 common-rules.md                Numbered rules for output, exit codes, and diagnostics.
+command-string-structure.md    Left-to-right token slots, parser decisions, and accepted/cut shapes.
 grammar.md                     User and developer command grammar.
 lexicon.md                     End-user vocabulary for targets, snaps, layers, and engines.
 notation.md                    Meaning of `<value>`, `[value]`, `{a|b}`, and `...`.

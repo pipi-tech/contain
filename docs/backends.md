@@ -88,7 +88,7 @@ These should be offered through a consented setup flow, not silently installed.
 
 | Engine | Level | Install or enable source | Natural contain setup path |
 |---|---:|---|---|
-| WSL distro | 2 | Microsoft Store / `wsl.exe --install` / imported tar | Offer distro choices after WSL engine detection. |
+| WSL distro | 2 | Microsoft catalog / packaged `.wsl` image / rootfs tar | Implemented: `contain setup wsl <os> --name <instance> [options]`. |
 | Docker Desktop | 2 | official installer / winget | Offer Docker adapter setup when Docker is missing and user wants OCI containers. |
 | Podman Desktop / Podman Machine | 2 | official installer / winget | Offer rootless/container workflow where supported. |
 | Rancher Desktop | 2 | official installer / winget | Offer Kubernetes/container workflow when requested. |
@@ -102,10 +102,13 @@ These should be offered through a consented setup flow, not silently installed.
 The setup language should be explain-first:
 
 ```text
+contain setup wsl Ubuntu --name ubuntu-linux
+contain setup wsl archlinux --name top --from-file C:\images\archlinux.wsl
+contain setup wsl archlinux --name top --rootfs C:\images\archlinux.tar --location C:\WSL\top
 contain setup engine docker
 ```
 
-planned behavior:
+WSL setup implements this behavior now; other engines remain planned:
 
 ```text
 show what will be installed or enabled

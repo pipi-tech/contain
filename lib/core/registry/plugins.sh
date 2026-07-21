@@ -9,7 +9,7 @@
 # inputs:
 #   - plugin manifest files
 # outputs:
-#   - data/registry/plugins/plugins.tsv
+#   - data/registry/linux/plugins/plugins.tsv
 # commands:
 #   - internal plugin registry functions
 # parallel_safe: false

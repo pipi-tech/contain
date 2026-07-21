@@ -38,6 +38,9 @@ Events and timing should be written when runtime initialization allows it.
 
 contain supports two command surfaces.
 
+See `command-string-structure.md` for the normative slot order, slot-1 parser
+decision, and accepted/cut command shapes.
+
 User/object form:
 
 ```text
@@ -90,6 +93,27 @@ success:
   print registered commands/plugins
   exit 0
 ```
+
+### contain examples [set|all|inventory|request] [--verbose]
+
+```text
+requires backend: no
+requires target: no
+success:
+  print the ordered-set index by default
+  print Sets 01 through N for numeric selectors 1 through 13
+  print the containment ladder for selector levels
+  print the final dual topology for selector devbox
+  print the exhaustive command appendix for selector inventory
+  print the input-order and model-handoff protocol for selector request
+  print the complete catalog for all --verbose
+  preserve RUNNABLE, PARTIAL, and ARCHITECTURE labels
+  exit 0
+failure:
+  unknown selector, extra argument, or missing committed catalog exits 1
+```
+
+The committed source is `docs/examples/ordered-sets.md`.
 
 ### contain init [--mode shell|path] [--yes] [--dry-run]
 
@@ -166,7 +190,41 @@ success:
   exit 0 when optional backends are missing
 failure:
   required runtime failure exits 1
-  optional backend probe failures are reported, not thrown
+optional backend probe failures are reported, not thrown
+```
+
+### contain setup wsl <os> --name <instance> [options]
+
+```text
+requires backend: wsl.exe
+requires target: no
+success:
+  show the provider, exact install command, registered name, and destructive undo command
+  require consent before invoking wsl.exe --install
+  install from the WSL catalog, a packaged WSL image, or a rootfs tar
+  keep OS source identity separate from the registered instance name
+  hash local images and persist a provenance receipt after verification
+  install without launching and verify that the instance is registered
+  print separate discovery and adoption commands; setup consent does not imply discovery consent
+  exit 0
+failure:
+  invalid arguments, missing WSL, name collision, install failure, or failed verification exits 1
+dry-run:
+  show the complete plan
+  do not install or register a distribution
+```
+
+Supported options:
+
+```text
+--name <name>
+--location <path>
+--from-file <packaged-wsl-image>
+--rootfs <tar-archive>
+--version <1|2>
+--web-download
+--yes | -y
+--dry-run
 ```
 
 ### contain list [category]
@@ -226,7 +284,7 @@ failure:
 requires backend capability: start target
 requires target: yes
 success:
-  start target or report already-running as stable success when backend supports it
+  start target durably or report already-running as stable success when backend supports it
   exit 0
 failure:
   missing target argument exits 1

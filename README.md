@@ -57,6 +57,8 @@ ___
 
 See `docs/backends.md` for the backend taxonomy and
 `docs/contracts/backend-capability-matrix.md` for command capability status.
+Run `contain examples all --verbose` for the exhaustive cumulative command and
+topology catalog in `docs/examples/ordered-sets.md`.
 
 ## Linux quick start
 
@@ -116,6 +118,30 @@ Direct bootstrap without loading the function first:
 pwsh -File windows/install.ps1
 ```
 
+Provision a named Ubuntu WSL workload, then start it:
+
+```powershell
+contain setup wsl Ubuntu --name ubuntu-linux
+contain start ubuntu-linux
+contain enter ubuntu-linux
+```
+
+The OS source and instance name are independent. For example, create an Arch
+instance named `top` from the catalog, a packaged WSL image, or a rootfs tar:
+
+```powershell
+contain setup wsl archlinux --name top
+contain setup wsl archlinux --name top --from-file C:\images\archlinux.wsl
+contain setup wsl archlinux --name top --rootfs C:\images\archlinux.tar --location C:\WSL\top
+```
+
+Local images are hashed into a setup receipt. After consented discovery, that
+OS and image provenance is copied into the immutable target record on adoption.
+
+`setup` displays the provider, exact `wsl.exe` command, and destructive undo
+command before asking for consent. Use `contain setup wsl --list` to see the
+available distribution identifiers, or add `--dry-run` to inspect the plan.
+
 Git Bash, Linux, macOS, or Termux:
 
 ```sh
@@ -149,6 +175,8 @@ contain list [category]       List targets, engines, snaps, plugins, or sessions
 contain init                  Verify runtime and configure shell or PATH access
 contain discover <scope>      Run consented breadth or per-engine discovery
 contain target <action>       Create, adopt, inspect, or quarantine logical targets
+contain setup wsl <os>        Create a named WSL instance from catalog or image
+contain examples [set]        Print cumulative command and topology examples
 contain start  <target>       Start a VM or container
 contain stop   <target>       Stop a VM or container
 contain status <target>       Show status
@@ -182,6 +210,9 @@ can be adopted are shown through `contain discover engine <engine>`.
 Windows, attached WSL identities route `status`, `start`, `stop`, and `enter`
 through their immutable attachment record. Use `contain target status <name>`
 when registry metadata rather than live backend status is required.
+
+“Backend-native” describes lookup through the backend; it is not a suffix or
+naming convention. Names such as `ubuntu-linux` are opaque exact strings.
 
 ___
 

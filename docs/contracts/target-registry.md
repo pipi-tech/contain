@@ -64,7 +64,7 @@ case-preserving and case-insensitive for uniqueness
 These command names are reserved:
 
 ```text
-help version plugins check list status start stop enter snap events timing
+help version plugins check list status start stop enter snap events timing setup examples
 init discover target engine quarantine release retire
 ```
 

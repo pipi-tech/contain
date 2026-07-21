@@ -80,5 +80,25 @@ case "$out" in
         ;;
 esac
 
+out="$(contain examples 1 --verbose)"
+case "$out" in
+    *"Set 01"*"contain check"*) echo "[PASS] POSIX ordered examples" ;;
+    *)
+        echo "[FAIL] POSIX ordered examples"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
+out="$(contain examples request --verbose)"
+case "$out" in
+    *"names are opaque"*"Bounded handoff prompt"*) echo "[PASS] POSIX request-order prompt" ;;
+    *)
+        echo "[FAIL] POSIX request-order prompt"
+        echo "$out"
+        exit 1
+        ;;
+esac
+
 echo
 echo "PASS"

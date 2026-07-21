@@ -59,8 +59,10 @@ try {
     }
 
     Test-Case 'reserved target name is refused' {
-        $result = Invoke-TestContain @('target', 'create', 'list', '--yes')
-        if ($result.Code -ne 1 -or $result.Text -notmatch 'reserved') { throw 'reserved name was not refused cleanly' }
+        foreach ($name in @('list', 'setup', 'examples')) {
+            $result = Invoke-TestContain @('target', 'create', $name, '--yes')
+            if ($result.Code -ne 1 -or $result.Text -notmatch 'reserved') { throw "reserved name '$name' was not refused cleanly" }
+        }
     }
 
     Test-Case 'empty target creates detached immutable trunk' {

@@ -17,6 +17,14 @@ function Invoke-ContainStart {
         Write-Output "Usage: contain start <target>"
         return 1
     }
+    if ($CommandArgs.Count -gt 1) {
+        Write-Output "contain start: unexpected argument '$($CommandArgs[1])'"
+        Write-Output 'Usage: contain start <target>'
+        if ($CommandArgs[1] -in @('wsl', 'docker', 'hyperv')) {
+            Write-Output "  'start' only starts an existing target. To create one: contain setup $($CommandArgs[1]) <distribution> --name $($CommandArgs[0])"
+        }
+        return 1
+    }
 
     $target = $CommandArgs[0]
     $route = Get-ContainTargetBackendActionGuard -RepoRoot $RepoRoot -NameOrId $target -Action 'start'

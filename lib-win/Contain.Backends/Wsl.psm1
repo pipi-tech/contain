@@ -53,6 +53,26 @@ function Write-WslTargetHeading {
     }
 }
 
+function Start-WslKeepalive {
+    param([string]$Target)
+
+    # WSL may stop a distro after the last Windows-side client exits even when
+    # Linux daemons remain. Leave a hidden wsl.exe client attached to a
+    # foreground no-op loop. Terminating the distro also terminates this client.
+    $wslCommand = Get-Command 'wsl.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $wslCommand) { return $false }
+    $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = $wslCommand.Source
+    $startInfo.UseShellExecute = $true
+    $startInfo.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+    foreach ($argument in @('--distribution', $Target, '--exec', '/bin/sh', '-c', 'while :; do sleep 3600; done')) {
+        [void]$startInfo.ArgumentList.Add($argument)
+    }
+    $process = [System.Diagnostics.Process]::Start($startInfo)
+    Start-Sleep -Milliseconds 500
+    return ($null -ne $process -and -not $process.HasExited)
+}
+
 # ---------------------------------------------------------------------------
 # Internal: parse wsl --list --verbose output
 # ---------------------------------------------------------------------------
@@ -159,6 +179,7 @@ function Invoke-WslStart {
     $distro = Find-WslDistro -Distros $probe.Distros -Target $Target
     if (-not $distro) {
         Write-Output "contain: WSL distro '$Target' not found"
+        Write-Output "  To create it: contain setup wsl <os> --name $Target"
         return 1
     }
 
@@ -169,8 +190,7 @@ function Invoke-WslStart {
     }
 
     try {
-        & wsl.exe --distribution $Target --exec /bin/sh -c 'exit 0' 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) {
+        if (-not (Start-WslKeepalive -Target $Target)) {
             Write-Output "  status: failed"
             Write-Output "  detail: WSL could not start distro '$Target'"
             return 1

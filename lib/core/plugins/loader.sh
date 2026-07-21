@@ -8,7 +8,7 @@
 # purpose: Loads plugin engine files from registry command records.
 # inputs:
 #   - command name
-#   - data/registry/commands/commands.tsv
+#   - data/registry/linux/commands/commands.tsv
 # outputs:
 #   - sourced plugin engine
 # depends:

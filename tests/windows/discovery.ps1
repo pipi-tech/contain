@@ -61,6 +61,9 @@ try {
         $rows = @(Import-Csv -LiteralPath $targetPath -Delimiter "`t")
         if ($rows.Count -lt 1) { throw 'no WSL target observations' }
         if ($rows[0].permission -ne 'granted') { throw 'depth permission not recorded' }
+        foreach ($field in @('source_kind', 'source_ref', 'source_digest', 'os_id')) {
+            if ($rows[0].PSObject.Properties.Name -notcontains $field) { throw "missing provenance field: $field" }
+        }
     }
 
     Test-Case 'show reads persisted observations' {

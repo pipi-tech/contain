@@ -20,7 +20,8 @@ from pathlib import Path
 RESERVED_NAMES = {
     "help", "version", "plugins", "check", "list", "status", "start",
     "stop", "enter", "snap", "events", "timing", "init", "discover",
-    "target", "engine", "quarantine", "release", "retire", "detach",
+    "target", "engine", "quarantine", "release", "retire", "detach", "setup",
+    "examples",
 }
 INDEX_HEADER = [
     "name_key", "name", "target_id", "lifecycle", "attachment_mode",

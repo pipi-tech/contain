@@ -20,7 +20,10 @@ function global:contain {
         [string[]]$ContainArgs = @()
     )
 
-    $entrypoint = Join-Path $global:CONTAIN_ROOT 'bin' 'contain.ps1'
+    # Windows PowerShell 5.1 does not support Join-Path's AdditionalChildPath
+    # positional parameter. Keep the profile loader compatible even though the
+    # CLI itself runs under PowerShell 7.
+    $entrypoint = Join-Path (Join-Path $global:CONTAIN_ROOT 'bin') 'contain.ps1'
     if (-not (Test-Path $entrypoint)) {
         Write-Error "contain: Windows entrypoint not found at $entrypoint"
         return 1

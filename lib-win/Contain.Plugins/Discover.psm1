@@ -8,6 +8,7 @@ Set-StrictMode -Version Latest
 $script:DiscoveryHeader = @(
     'observed_at', 'host', 'os', 'scope', 'engine', 'target', 'parent_target',
     'layer', 'capability', 'availability', 'permission', 'version', 'evidence'
+    'source_kind', 'source_ref', 'source_digest', 'os_id'
 ) -join "`t"
 
 function Get-ContainDiscoveryDirectory {
@@ -38,7 +39,11 @@ function New-ContainDiscoveryRecord {
         [string]$Availability = 'unknown',
         [string]$Permission = 'not-required',
         [string]$Version = '',
-        [string]$Evidence = ''
+        [string]$Evidence = '',
+        [string]$SourceKind = '',
+        [string]$SourceRef = '',
+        [string]$SourceDigest = '',
+        [string]$OsId = ''
     )
 
     return [pscustomobject]@{
@@ -55,6 +60,10 @@ function New-ContainDiscoveryRecord {
         permission   = $Permission
         version      = $Version
         evidence     = $Evidence
+        source_kind  = $SourceKind
+        source_ref   = $SourceRef
+        source_digest = $SourceDigest
+        os_id        = $OsId
     }
 }
 
@@ -77,7 +86,8 @@ function Save-ContainDiscoveryRecords {
             $record.observed_at, $record.host, $record.os, $record.scope,
             $record.engine, $record.target, $record.parent_target, $record.layer,
             $record.capability, $record.availability, $record.permission,
-            $record.version, $record.evidence
+            $record.version, $record.evidence, $record.source_kind,
+            $record.source_ref, $record.source_digest, $record.os_id
         ) | ForEach-Object { ConvertTo-ContainDiscoveryField $_ }
         $lines += $fields -join "`t"
     }
@@ -253,17 +263,39 @@ function Invoke-ContainDiscoverWindowsBreadth {
 }
 
 function Get-ContainWslDiscoveryTargets {
+    param([string]$RepoRoot)
+
     $raw = @(& wsl.exe --list --verbose 2>&1)
     if ($LASTEXITCODE -ne 0) {
         throw "wsl.exe --list --verbose exited $LASTEXITCODE"
     }
 
     $distros = @(Parse-WslList -Raw $raw)
+    $receiptDirectory = if ($env:CONTAIN_SETUP_RECEIPT_DIR) {
+        $env:CONTAIN_SETUP_RECEIPT_DIR
+    } else {
+        Join-Path (Join-Path (Join-Path (Join-Path (Join-Path $RepoRoot 'data') 'registry') 'windows') 'setup') 'wsl'
+    }
     return @($distros | ForEach-Object {
+        $receipt = $null
+        $receiptPath = Join-Path $receiptDirectory "$($_.Name.ToLowerInvariant()).json"
+        if (Test-Path -LiteralPath $receiptPath) {
+            try {
+                $candidate = Get-Content -Raw -LiteralPath $receiptPath | ConvertFrom-Json -Depth 10
+                if ($candidate.engine -eq 'wsl' -and $candidate.native_id -ieq $_.Name) { $receipt = $candidate }
+            } catch {
+                $receipt = $null
+            }
+        }
+        $receiptEvidence = if ($receipt) { "; provisioned=$($receipt.source_kind):$($receipt.os_id)" } else { '' }
         New-ContainDiscoveryRecord -Scope 'target' -Engine 'wsl' -Target $_.Name `
             -ParentTarget 'wsl' -Layer '2' -Capability 'discover-depth' `
             -Availability 'available' -Permission 'granted' -Version $_.Version `
-            -Evidence "wsl.exe --list --verbose; state=$($_.State); default=$($_.Default)"
+            -Evidence "wsl.exe --list --verbose; state=$($_.State); default=$($_.Default)$receiptEvidence" `
+            -SourceKind $(if ($receipt) { $receipt.source_kind } else { '' }) `
+            -SourceRef $(if ($receipt) { $receipt.source_ref } else { '' }) `
+            -SourceDigest $(if ($receipt) { $receipt.source_digest } else { '' }) `
+            -OsId $(if ($receipt) { $receipt.os_id } else { '' })
     })
 }
 
@@ -328,7 +360,7 @@ function Invoke-ContainDiscoverWindowsDepth {
 
     try {
         $records = switch ($Engine) {
-            'wsl' { @(Get-ContainWslDiscoveryTargets) }
+            'wsl' { @(Get-ContainWslDiscoveryTargets -RepoRoot $RepoRoot) }
             'docker' { @(Get-ContainDockerDiscoveryTargets) }
             'hyperv' { @(Get-ContainHyperVDiscoveryTargets) }
         }
