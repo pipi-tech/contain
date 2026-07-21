@@ -1,5 +1,15 @@
 ===contain===
 
+## Project status: end of life
+
+This repository has reached end of life. Active development has stopped, and
+this project is no longer maintained or supported.
+
+The remaining work has been preserved in the repository history, including the
+final `windows-native-v1` branch. No further work is planned on this project.
+
+___
+
 Unified CLI over VM and container backends. One command set — switch the backend in config.
 
 ___
